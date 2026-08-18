@@ -11,16 +11,23 @@ Gestures:
   one finger up     -> memes/profcat.jpg, memes/professorcat.jpg
   fist / punch      -> memes/punchcat.jpg
   shhh              -> memes/shhcat.jpg
-  two fingers together (both hands, tips touching) -> memes/uwucat.jpg, memes/uwucatt.jpg,
-                                                        memes/fingers together muehehe .jpg
+  two fingers together (both hands, index tips touching, thumbs tucked)
+                    -> memes/fingers together muehehe .jpg
+  two fingers together WITH both thumbs up
+                    -> memes/uwucat.jpg, memes/uwucatt.jpg
   hand covering face -> memes/hand cover face .jpg
-  crash-out cat (two hands up beside the face)            -> memes/crashout cat .jpg
   two hands on head                                        -> memes/two hands on head .jpg
   hand stretched out, palm facing camera (open hand)       -> memes/hand stretched out, palm facing up .jpg
   side eye (head turned to the side)                       -> memes/side eye cat.jpg
   spin cat (spinning fast in your chair)                   -> memes/spin cat.mov (plays as a video)
 
-The Camera window shows a live debug readout (head yaw, and optical-flow
+muehehe vs uwu: both are the same "index tips touching" base pose, so they
+share that gate and are then separated purely by the thumbs - both thumbs
+sticking up means uwu, thumbs tucked means muehehe. The Camera window's HUD
+shows the live per-hand thumb "rise" value next to its threshold so the
+split can be tuned by eye (see THUMB_UP_MIN_RISE below).
+
+The Camera window also shows a live debug readout (head yaw, and optical-flow
 magnitude/coherence, vs. their trigger thresholds) in the top-left corner so
 side-eye and spin can both be tuned by eye - see SIDE_EYE_YAW_DEG and
 SPIN_FLOW_SCORE_THRESHOLD below.
@@ -55,12 +62,15 @@ GESTURE_MEMES = {
     "oneFingerUp": ["profcat.jpg", "professorcat.jpg"],
     "fist": ["punchcat.jpg"],
     "shhh": ["shhcat.jpg"],
-    "twoFingersTogether": ["uwucat.jpg", "uwucatt.jpg", "fingers together muehehe .jpg"],
+    # index tips touching, thumbs tucked -> muehehe
+    "muehehe": ["fingers together muehehe .jpg"],
+    # index tips touching AND both thumbs up -> uwu
+    "uwuCat": ["uwucat.jpg", "uwucatt.jpg"],
     "handCoverFace": ["hand cover face .jpg"],
-    "crashOutCat": ["crashout cat .jpg"],
     "twoHandsOnHead": ["two hands on head .jpg"],
     "handStretchedOut": ["hand stretched out, palm facing up .jpg"],
     "sideEyeCat": ["side eye cat.jpg"],
+    "sideEyeCatFlip": ["side eye cat flipped.jpg"],
     "spinCat": ["spin cat.mov"],
 }
 
@@ -75,7 +85,24 @@ FACE_STALE_MS = 1200
 # pose estimate - not a hand-rolled distance heuristic) to count as a
 # side-eye look. Watch the live "yaw" readout in the Camera window while
 # turning your head to find the right value for you.
-SIDE_EYE_YAW_DEG = 15.0
+SIDE_EYE_YAW_DEG = 30.0
+
+# how close the two index fingertips have to be (in hand-scale units) for
+# the shared muehehe/uwu base pose to register at all.
+FINGERS_TOGETHER_MAX_GAP = 1.4
+
+# uwu vs muehehe: both are "index tips touching", separated by the thumbs.
+# A thumbs-up needs the thumb straight (small bend at the IP joint, 2->3->4)
+# AND the tip clearly higher in frame than the thumb's base knuckle. The
+# rise is normalized by hand_scale so it doesn't drift as you lean in and
+# out of the camera. Watch the "thumb rise" line in the HUD to tune.
+THUMB_STRAIGHT_MAX_ANGLE_DEG = 45.0
+THUMB_UP_MIN_RISE = 0.30
+
+# two-hands-on-head: how close the palms have to sit to where the face last
+# was, and how far above the mouth the top of the head is assumed to be.
+TWO_HANDS_NEAR_FACE_DIST = 2.2
+HEAD_TOP_ABOVE_MOUTH = 1.1
 
 # spin detection: full-frame optical flow, downsized for speed. We compute
 # magnitude (how much of the frame moved, on average) each frame; coherence
@@ -180,6 +207,12 @@ def classify_hand(landmarks):
     thumb_pinky_spread = dist(pts[4], pts[17]) / hand_scale
     thumb_out = thumb_pinky_spread > 1.05
 
+    # thumb straight? measure the bend at the IP joint (2 -> 3 -> 4)
+    thumb_straight = angle_deg(pts[3] - pts[2], pts[4] - pts[3]) < THUMB_STRAIGHT_MAX_ANGLE_DEG
+    # thumb pointing up? image y grows downward, so tip above base = smaller y
+    thumb_rise = (pts[2][1] - pts[4][1]) / hand_scale
+    thumb_up = thumb_straight and thumb_rise > THUMB_UP_MIN_RISE
+
     curled_count = sum(1 for v in (index_up, middle_up, ring_up, pinky_up) if not v)
 
     return {
@@ -188,15 +221,20 @@ def classify_hand(landmarks):
         "ringUp": ring_up,
         "pinkyUp": pinky_up,
         "thumbOut": thumb_out,
+        "thumbUp": thumb_up,
+        "thumbRise": thumb_rise,
         "curledCount": curled_count,
         "handScale": hand_scale,
         "indexTip": pts[8],
+        "thumbTip": pts[4],
         "wrist": pts[0],
         "palmCenter": pts[9],
     }
 
 
 def is_pointing(h):
+    """Index extended, other three curled. Deliberately says nothing about
+    the thumb - that's what separates muehehe from uwu downstream."""
     return h["indexUp"] and not h["middleUp"] and not h["ringUp"] and not h["pinkyUp"]
 
 
@@ -246,6 +284,10 @@ class GestureState:
         self.last_flow_score_debug = 0.0
         self.last_flow_peak_debug = 0.0
         self.last_flow_fraction_debug = 0.0
+        # (rise_hand0, rise_hand1, up_hand0, up_hand1) - only refreshed while
+        # the index tips are actually touching, so the HUD holds the last
+        # meaningful reading instead of flickering to zeros.
+        self.last_thumb_debug = (0.0, 0.0, False, False)
 
     def update_flow(self, magnitude, coherence):
         now = time.time() * 1000
@@ -305,8 +347,10 @@ class GestureState:
         if not hand_result.hand_landmarks:
             # no hands: side-eye is a face-only pose (head turned, no
             # particular hand shape needed).
-            if face_is_fresh and abs(self.last_face[3]) > SIDE_EYE_YAW_DEG:
+            if face_is_fresh and self.last_face[3] > SIDE_EYE_YAW_DEG:
                 return "sideEyeCat"
+            if face_is_fresh and self.last_face[3] < -SIDE_EYE_YAW_DEG:
+                return "sideEyeCatFlip"
             return "default"
 
         hands = [classify_hand(lm) for lm in hand_result.hand_landmarks]
@@ -315,20 +359,30 @@ class GestureState:
             if is_pointing(hands[0]) and is_pointing(hands[1]):
                 avg_scale = (hands[0]["handScale"] + hands[1]["handScale"]) / 2
                 tip_gap = dist(hands[0]["indexTip"], hands[1]["indexTip"]) / avg_scale
-                if tip_gap < 1.4:
-                    return "twoFingersTogether"
+                if tip_gap < FINGERS_TOGETHER_MAX_GAP:
+                    self.last_thumb_debug = (
+                        hands[0]["thumbRise"], hands[1]["thumbRise"],
+                        hands[0]["thumbUp"], hands[1]["thumbUp"],
+                    )
+                    # identical base pose (index tips touching) - the thumbs
+                    # are the only thing that decides which cat we get.
+                    if hands[0]["thumbUp"] and hands[1]["thumbUp"]:
+                        return "uwuCat"
+                    return "muehehe"
 
+            # two hands raised up onto the top of the head. Both palms have
+            # to be near the face AND above where the top of the head should
+            # be; anything else falls through to the single-hand checks below.
             if face_is_fresh:
                 mouth_center, face_width, _, _, _ = self.last_face
                 near_face = all(
-                    dist(h["palmCenter"], mouth_center) / face_width < 2.2 for h in hands
+                    dist(h["palmCenter"], mouth_center) / face_width < TWO_HANDS_NEAR_FACE_DIST
+                    for h in hands
                 )
-                if near_face:
-                    head_top_y = mouth_center[1] - face_width * 1.1
-                    both_above_head = all(h["palmCenter"][1] < head_top_y for h in hands)
-                    if both_above_head:
-                        return "twoHandsOnHead"
-                    return "crashOutCat"
+                head_top_y = mouth_center[1] - face_width * HEAD_TOP_ABOVE_MOUTH
+                both_above_head = all(h["palmCenter"][1] < head_top_y for h in hands)
+                if near_face and both_above_head:
+                    return "twoHandsOnHead"
 
         h = hands[0]
 
@@ -372,8 +426,10 @@ class GestureState:
 
         # hands are up but not making a specific shape - still allow a
         # strong side-eye read to win over an ambiguous hand pose.
-        if face_is_fresh and abs(self.last_face[3]) > SIDE_EYE_YAW_DEG:
+        if face_is_fresh and self.last_face[3] > SIDE_EYE_YAW_DEG:
             return "sideEyeCat"
+        if face_is_fresh and self.last_face[3] < -SIDE_EYE_YAW_DEG:
+            return "sideEyeCatFlip"
 
         return "default"
 
@@ -395,12 +451,15 @@ def load_memes():
 
 
 def draw_debug_hud(frame, state, gesture):
+    r0, r1, u0, u1 = state.last_thumb_debug
     lines = [
         f"gesture: {gesture}",
         f"yaw: {state.last_yaw_debug:+.1f} deg  (side-eye thr +/-{SIDE_EYE_YAW_DEG:.1f})",
         f"flow mag: {state.last_flow_magnitude_debug:.2f}  (thr {SPIN_MAG_THRESHOLD:.2f})",
         f"spin fraction (2.2s window): {state.last_flow_fraction_debug:.2f}  (thr {SPIN_FRACTION_REQUIRED:.2f})",
         f"peak score (last 2s): {state.last_flow_peak_debug:.2f}  <- read this AFTER you stop spinning",
+        f"thumb rise: L {r0:+.2f} {'UP' if u0 else '--'} | R {r1:+.2f} {'UP' if u1 else '--'}"
+        f"  (thr {THUMB_UP_MIN_RISE:.2f}; both UP = uwu, else muehehe)",
     ]
     for i, line in enumerate(lines):
         y = 24 + i * 22
