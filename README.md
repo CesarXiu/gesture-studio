@@ -1,80 +1,100 @@
-# Meowmeow cat cam meme detector
+# Virtual Meow Cat Cam
 
-Point your webcam at yourself, make a face/hand gesture, get a cat meme back in real time. Runs either as a desktop app (OpenCV windows) or entirely in the browser (MediaPipe WASM, no install).
+This project watches your webcam, recognizes a set of face and hand gestures, and overlays matching cat memes directly on the live frame. The processed frame is then sent through a virtual camera so you can use it in OBS, Zoom, Discord, or other apps that accept a webcam input.
 
-Two windows/panes side by side: 
-- **Camera** — your webcam feed with hand landmarks drawn on top, plus a live debug readout in the corner
-- **Meme** — the meme matching whatever gesture you're currently making
+The current main app is `obs_overlay.py`, which runs a live webcam pipeline and outputs to a virtual camera device. It also shows a debug HUD in the frame so you can tune gestures for your own lighting and camera setup.
 
-## Gestures
+## What it does
 
-Checked in this order — when a pose could match more than one, the earlier one wins.
+- Detects hand landmarks and face pose from your webcam
+- Chooses a meme based on the current recognized gesture
+- Blends the meme into the live frame with a red border and padding
+- Sends the final image to a virtual camera for streaming or video calls
+- Supports a few expressive cat reactions such as muehehe, uwu, side-eye, spinning, and head gestures
 
-| # | Gesture | How to trigger |
-|---|---|---|
-| 1 | Muehehe | Both hands up, index fingers only, tips touching |
-| 2 | Devo cat | Both hands up, above the top of your head |
-| 3 | Crash out cord chewing kitty | Both hands up beside your face to hold yummy electrical cable |
-| 4 | I will punch you | One hand, all four fingers curled |
-| 5 | EHHEHEEEHEEEE | Thumb + pinky out, rockstar cat |
-| 6 | Shhh silenced cat | Index finger only, tip resting on your mouth |
-| 7 | Erm ackshuALLY! cat | Index finger only, held away from your face |
-| 8 | Shocked/kidnapped cat | Hand cover mouth |
-| 9 | gGIMME MONIE!! | One open palm, all fingers extended, away from your face |
-| 10 | Side eye cat | Turn your head 15°+ either way (real head-pose yaw) |
-| 11 | Pokercat | Default |
-| 12 | Spinny OIIAI cat | You spin!!!! |
+## Supported gestures
 
+The app checks gestures in a practical order, and the first matching result wins. The current detection logic includes:
 
-Meme images live in `memes/`. A couple of gestures pick randomly between multiple images.
+| Gesture | Trigger |
+|---|---|
+| `muehehe` | Both hands up with index fingertips touching, thumbs tucked down |
+| `uwuCat` | Same base pose as above, but both thumbs are raised up |
+| `twoHandsOnHead` | Both hands near the face and above the top of the head |
+| `oneFingerUp` | One hand with index finger extended and the others curled |
+| `fist` | One hand in a fist/punch pose |
+| `shhh` | Index finger only, held near the mouth |
+| `handCoverFace` | Hand covering the face |
+| `handStretchedOut` | Open palm, stretched outward |
+| `sideEyeCat` | Head turned to the right past the yaw threshold |
+| `sideEyeCatFlip` | Head turned to the left past the yaw threshold |
+| `spinCat` | Fast motion / spin detection |
+| `default` | No strong gesture detected |
 
-## Running it — desktop (Python)
+Meme files live in the `memes/` folder. Some gestures randomly choose between multiple images.
 
-Requires Python 3 and a webcam.
+## Running it
 
-Easiest way: just double-click **`Launch Gesture Meme.command`**. First run takes a minute to set itself up (installs everything automatically), then launches straight away. Every run after that is instant.
+### Easiest option on macOS
 
-**First time opening it:** macOS will warn "cannot be opened because it is from an unidentified developer" — this is normal for any downloaded script, not specific to this one. Right-click the file → **Open** → click **Open** in the dialog that appears. You only need to do this once.
+Double-click the launcher script:
 
-Or manually, if you prefer Terminal:
+- `Launch Virtual Cam.command`
+
+On first run, it creates a local `.venv`, installs dependencies, and starts the virtual camera app. After that, it launches much faster.
+
+> If macOS blocks it as an unidentified app, right-click the file, choose Open, and confirm the dialog. This is normal for downloaded scripts.
+
+### Manual setup
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python3 gesture_meme.py
+python3 obs_overlay.py
 ```
 
-Press `q` or `Esc` in the Camera window to quit.
+This starts the webcam/gesture loop and publishes the processed frame to the virtual camera device created by `pyvirtualcam`.
 
-## Running it — browser
+### Using it in OBS or another app
 
-No install needed, but the webcam API requires serving over HTTP (opening `index.html` directly as a `file://` URL will not get camera permission). From this folder:
+1. Start the app.
+2. In OBS, add a Video Capture Device.
+3. Select the generated virtual camera from the list.
+4. Your cat meme overlay should appear as the webcam feed.
 
-```bash
-python3 -m http.server 8000
-```
+## Legacy files
 
-Then open `http://localhost:8000` and allow camera access. Models load from Google's hosted MediaPipe CDN at runtime, so nothing local is needed for the browser version.
+The repository still contains earlier prototype files such as:
+
+- `gesture_meme.py` — the original desktop gesture detector
+- `app.js` and `index.html` — browser-based prototype / experimentation files
+
+Those are useful as references, but the active virtual-camera path is `obs_overlay.py`.
 
 ## Live debug HUD
 
-The Camera window always shows a small readout in the top-left corner:
+The camera feed includes a small overlay in the top-left corner with things like:
 
-```
+```text
 gesture: sideEyeCat
-yaw: +18.4 deg  (side-eye thr +/-15.0)
+yaw: +18.4 deg  (side-eye thr +/-30.0)
+flow mag: 0.12  (thr 0.15)
+thumb rise: L +0.41 UP | R +0.02 --  (thr 0.30; both UP = uwu, else muehehe)
 ```
 
-Useful for tuning the detection thresholds at the top of `gesture_meme.py` / `app.js` if a gesture is triggering too easily or not easily enough for your setup/lighting.
+This is useful for tuning thresholds in `gesture_meme.py` if the detection is too sensitive or not sensitive enough for your face, lighting, or hand position.
 
 ## Project layout
 
-```
-gesture_meme.py   desktop version (OpenCV + MediaPipe Python tasks API)
-app.js            browser version (MediaPipe tasks-vision WASM)
+```text
+gesture_meme.py   original desktop gesture detector
+obs_overlay.py    active virtual-camera overlay app
+Launch Virtual Cam.command   one-click launcher for macOS
+app.js            browser prototype
 index.html        browser UI shell
-memes/            meme images (+ one video, unused for now)
-models/           MediaPipe .task model files used by the desktop version
+memes/            meme images and videos
+models/           MediaPipe .task files
 requirements.txt  Python dependencies
+README.md         project overview
 ```
