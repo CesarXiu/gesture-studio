@@ -1,0 +1,363 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:1:1-15:12
+INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:1:1-15:12
+INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:1:1-15:12
+INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:1:1-15:12
+MERGED from [androidx.camera:camera-video:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f38940bce4e6a26cb3180604b43aaf9f/transformed/camera-video-1.4.1/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.camera:camera-core:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/6257065b4943583188e21c38e5dab8dc/transformed/camera-core-1.4.1/AndroidManifest.xml:17:1-36:12
+MERGED from [androidx.camera:camera-lifecycle:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/137b03827d76068edfd022caa776e8d3/transformed/camera-lifecycle-1.4.1/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.camera:camera-camera2:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/eba5fbec619fc340d880ea8db0f6d690/transformed/camera-camera2-1.4.1/AndroidManifest.xml:17:1-36:12
+MERGED from [androidx.camera:camera-view:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/af0a238b16946a4202c287023b052b7b/transformed/camera-view-1.4.1/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.appcompat:appcompat-resources:1.7.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/187e09233aeab74300c043b68e8164ec/transformed/appcompat-resources-1.7.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.appcompat:appcompat:1.7.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/1c16745e49f0510358ac1ba948dee92b/transformed/appcompat-1.7.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.drawerlayout:drawerlayout:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/b6a1861de35f2349237133d8d1d8d759/transformed/drawerlayout-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.emoji2:emoji2-views-helper:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/288e238454240372622575618ce1b3b8/transformed/emoji2-views-helper-1.3.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:17:1-35:12
+MERGED from [androidx.vectordrawable:vectordrawable-animated:1.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/394cf2b42728b93ea69c0c8f83357d41/transformed/vectordrawable-animated-1.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.vectordrawable:vectordrawable:1.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/13dfce6c258d4816dca413a3b12f0beb/transformed/vectordrawable-1.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.fragment:fragment:1.5.4] /Users/burakozturk/.gradle/caches/9.7.1/transforms/41c0bc46bbe8d43885962f4d1c81e968/transformed/fragment-1.5.4/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.viewpager:viewpager:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/61fe92b97289e3a26b9ec294a8df948e/transformed/viewpager-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.customview:customview:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/b23a57db3bb8a33f217a306e36ead75f/transformed/customview-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.loader:loader:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/d7a2ac7e8c75c1a9f2c6b9b5f2dff061/transformed/loader-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:17:1-30:12
+MERGED from [androidx.activity:activity-ktx:1.10.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/7f7802cf4c881086a226be29a93edeff/transformed/activity-ktx-1.10.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.activity:activity:1.10.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/2cbce93b2be4e0f7593138364fafea91/transformed/activity-1.10.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.savedstate:savedstate-ktx:1.2.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/a230bba2df4eb24577273ce20aabf588/transformed/savedstate-ktx-1.2.1/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.savedstate:savedstate:1.2.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/479a53eadd7a7dcd9b5299f199e5c5dc/transformed/savedstate-1.2.1/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/4317f6c378b097a64ba7522ec35c42f9/transformed/lifecycle-viewmodel-ktx-2.6.2/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/50cb4ddb665023df0a405d2cdb5f31b6/transformed/lifecycle-viewmodel-2.6.2/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-runtime-ktx:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/a4eb250ebe11c365828a0ec66f2b1816/transformed/lifecycle-runtime-ktx-2.6.2/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-process:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/882e6adca7414753b42ec37b627602f8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:17:1-35:12
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/1ef61bd382ded24378c1cd7f3e922102/transformed/lifecycle-livedata-core-2.6.2/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/85aceba5a125bc30970a02742e70bacf/transformed/lifecycle-livedata-2.6.2/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/d48e5a8eeafb0bf184f20318888cb7c8/transformed/lifecycle-runtime-2.6.2/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9341dc9d15d402582c25940221eea889/transformed/lifecycle-viewmodel-savedstate-2.6.2/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.core:core-ktx:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/1b7298b3bc3566a8f0039615ce2619b3/transformed/core-ktx-1.15.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:17:1-55:12
+MERGED from [androidx.startup:startup-runtime:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c4172c27c6f62d3f03fa65afe5880c14/transformed/startup-runtime-1.1.1/AndroidManifest.xml:17:1-33:12
+MERGED from [androidx.tracing:tracing:1.2.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/17a61d21d425d9635a2ec703fab8d5dc/transformed/tracing-1.2.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.tracing:tracing-ktx:1.2.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/4266513f38c3892f5416566ed3a084d8/transformed/tracing-ktx-1.2.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.annotation:annotation-experimental:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/3164b75ce7ef917bd0805949e2b27159/transformed/annotation-experimental-1.4.1/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.mediapipe:tasks-vision:0.10.35] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0ff027665bb4832ba4566f6a0050e31f/transformed/tasks-vision-0.10.35/AndroidManifest.xml:2:1-9:12
+MERGED from [androidx.cursoradapter:cursoradapter:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/a22925dad9116f8de29e0fcb6022ca5f/transformed/cursoradapter-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.interpolator:interpolator:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/505602b0f256cfda1d320d28a4eaef16/transformed/interpolator-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/8e169fcf294aae777cfda4fb87d00e56/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:17:1-27:12
+MERGED from [androidx.exifinterface:exifinterface:1.3.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/229ac4f61e30b1578cbc22b452132ddd/transformed/exifinterface-1.3.2/AndroidManifest.xml:17:1-24:12
+MERGED from [com.google.mediapipe:tasks-core:0.10.35] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0d7506a32c4ab413f0ce2883c7564e1/transformed/tasks-core-0.10.35/AndroidManifest.xml:2:1-9:12
+MERGED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:15:1-38:12
+MERGED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:15:1-41:12
+MERGED from [com.google.android.datatransport:transport-api:3.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/3f9e3a228245234bba49b3fa63fad690/transformed/transport-api-3.0.0/AndroidManifest.xml:15:1-22:12
+MERGED from [androidx.arch.core:core-runtime:2.2.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/12faf5a111760e933bb5f6f14066471f/transformed/core-runtime-2.2.0/AndroidManifest.xml:17:1-22:12
+MERGED from [com.google.firebase:firebase-encoders-json:18.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/92dab9a75e4876f40938cf52b533d861/transformed/firebase-encoders-json-18.0.0/AndroidManifest.xml:15:1-23:12
+	package
+		INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:1:11-69
+uses-permission#android.permission.CAMERA
+ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:2:5-65
+	android:name
+		ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:2:22-62
+application
+ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:3:5-14:19
+INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:3:5-14:19
+MERGED from [androidx.camera:camera-core:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/6257065b4943583188e21c38e5dab8dc/transformed/camera-core-1.4.1/AndroidManifest.xml:23:5-34:19
+MERGED from [androidx.camera:camera-core:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/6257065b4943583188e21c38e5dab8dc/transformed/camera-core-1.4.1/AndroidManifest.xml:23:5-34:19
+MERGED from [androidx.camera:camera-camera2:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/eba5fbec619fc340d880ea8db0f6d690/transformed/camera-camera2-1.4.1/AndroidManifest.xml:23:5-34:19
+MERGED from [androidx.camera:camera-camera2:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/eba5fbec619fc340d880ea8db0f6d690/transformed/camera-camera2-1.4.1/AndroidManifest.xml:23:5-34:19
+MERGED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:23:5-33:19
+MERGED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:23:5-33:19
+MERGED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:28:5-89
+MERGED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:28:5-89
+MERGED from [androidx.lifecycle:lifecycle-process:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/882e6adca7414753b42ec37b627602f8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:23:5-33:19
+MERGED from [androidx.lifecycle:lifecycle-process:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/882e6adca7414753b42ec37b627602f8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:23:5-33:19
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:23:5-53:19
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:23:5-53:19
+MERGED from [androidx.startup:startup-runtime:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c4172c27c6f62d3f03fa65afe5880c14/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
+MERGED from [androidx.startup:startup-runtime:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c4172c27c6f62d3f03fa65afe5880c14/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/8e169fcf294aae777cfda4fb87d00e56/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/8e169fcf294aae777cfda4fb87d00e56/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+MERGED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:28:5-36:19
+MERGED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:28:5-36:19
+MERGED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:25:5-39:19
+MERGED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:25:5-39:19
+	android:extractNativeLibs
+		INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml
+	android:appComponentFactory
+		ADDED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:28:18-86
+	android:supportsRtl
+		ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:6:9-35
+	android:label
+		ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:5:9-45
+	android:allowBackup
+		ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:4:9-35
+	android:theme
+		ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:7:9-55
+activity#com.virtualmeowcatcam.MainActivity
+ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:8:9-13:20
+	android:screenOrientation
+		ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:8:48-84
+	android:exported
+		ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:8:85-108
+	android:name
+		ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:8:19-47
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:9:13-12:29
+action#android.intent.action.MAIN
+ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:10:17-69
+	android:name
+		ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:10:25-66
+category#android.intent.category.LAUNCHER
+ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:11:17-77
+	android:name
+		ADDED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml:11:27-74
+uses-sdk
+INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml
+INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml
+MERGED from [androidx.camera:camera-video:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f38940bce4e6a26cb3180604b43aaf9f/transformed/camera-video-1.4.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.camera:camera-video:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f38940bce4e6a26cb3180604b43aaf9f/transformed/camera-video-1.4.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.camera:camera-core:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/6257065b4943583188e21c38e5dab8dc/transformed/camera-core-1.4.1/AndroidManifest.xml:21:5-44
+MERGED from [androidx.camera:camera-core:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/6257065b4943583188e21c38e5dab8dc/transformed/camera-core-1.4.1/AndroidManifest.xml:21:5-44
+MERGED from [androidx.camera:camera-lifecycle:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/137b03827d76068edfd022caa776e8d3/transformed/camera-lifecycle-1.4.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.camera:camera-lifecycle:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/137b03827d76068edfd022caa776e8d3/transformed/camera-lifecycle-1.4.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.camera:camera-camera2:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/eba5fbec619fc340d880ea8db0f6d690/transformed/camera-camera2-1.4.1/AndroidManifest.xml:21:5-44
+MERGED from [androidx.camera:camera-camera2:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/eba5fbec619fc340d880ea8db0f6d690/transformed/camera-camera2-1.4.1/AndroidManifest.xml:21:5-44
+MERGED from [androidx.camera:camera-view:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/af0a238b16946a4202c287023b052b7b/transformed/camera-view-1.4.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.camera:camera-view:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/af0a238b16946a4202c287023b052b7b/transformed/camera-view-1.4.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.appcompat:appcompat-resources:1.7.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/187e09233aeab74300c043b68e8164ec/transformed/appcompat-resources-1.7.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.appcompat:appcompat-resources:1.7.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/187e09233aeab74300c043b68e8164ec/transformed/appcompat-resources-1.7.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.appcompat:appcompat:1.7.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/1c16745e49f0510358ac1ba948dee92b/transformed/appcompat-1.7.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.appcompat:appcompat:1.7.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/1c16745e49f0510358ac1ba948dee92b/transformed/appcompat-1.7.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.drawerlayout:drawerlayout:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/b6a1861de35f2349237133d8d1d8d759/transformed/drawerlayout-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.drawerlayout:drawerlayout:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/b6a1861de35f2349237133d8d1d8d759/transformed/drawerlayout-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.emoji2:emoji2-views-helper:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/288e238454240372622575618ce1b3b8/transformed/emoji2-views-helper-1.3.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.emoji2:emoji2-views-helper:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/288e238454240372622575618ce1b3b8/transformed/emoji2-views-helper-1.3.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:21:5-44
+MERGED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:21:5-44
+MERGED from [androidx.vectordrawable:vectordrawable-animated:1.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/394cf2b42728b93ea69c0c8f83357d41/transformed/vectordrawable-animated-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.vectordrawable:vectordrawable-animated:1.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/394cf2b42728b93ea69c0c8f83357d41/transformed/vectordrawable-animated-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.vectordrawable:vectordrawable:1.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/13dfce6c258d4816dca413a3b12f0beb/transformed/vectordrawable-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.vectordrawable:vectordrawable:1.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/13dfce6c258d4816dca413a3b12f0beb/transformed/vectordrawable-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.fragment:fragment:1.5.4] /Users/burakozturk/.gradle/caches/9.7.1/transforms/41c0bc46bbe8d43885962f4d1c81e968/transformed/fragment-1.5.4/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.fragment:fragment:1.5.4] /Users/burakozturk/.gradle/caches/9.7.1/transforms/41c0bc46bbe8d43885962f4d1c81e968/transformed/fragment-1.5.4/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.viewpager:viewpager:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/61fe92b97289e3a26b9ec294a8df948e/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.viewpager:viewpager:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/61fe92b97289e3a26b9ec294a8df948e/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.customview:customview:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/b23a57db3bb8a33f217a306e36ead75f/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.customview:customview:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/b23a57db3bb8a33f217a306e36ead75f/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.loader:loader:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/d7a2ac7e8c75c1a9f2c6b9b5f2dff061/transformed/loader-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.loader:loader:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/d7a2ac7e8c75c1a9f2c6b9b5f2dff061/transformed/loader-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.activity:activity-ktx:1.10.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/7f7802cf4c881086a226be29a93edeff/transformed/activity-ktx-1.10.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.activity:activity-ktx:1.10.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/7f7802cf4c881086a226be29a93edeff/transformed/activity-ktx-1.10.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.activity:activity:1.10.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/2cbce93b2be4e0f7593138364fafea91/transformed/activity-1.10.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.activity:activity:1.10.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/2cbce93b2be4e0f7593138364fafea91/transformed/activity-1.10.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.savedstate:savedstate-ktx:1.2.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/a230bba2df4eb24577273ce20aabf588/transformed/savedstate-ktx-1.2.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.savedstate:savedstate-ktx:1.2.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/a230bba2df4eb24577273ce20aabf588/transformed/savedstate-ktx-1.2.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.savedstate:savedstate:1.2.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/479a53eadd7a7dcd9b5299f199e5c5dc/transformed/savedstate-1.2.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.savedstate:savedstate:1.2.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/479a53eadd7a7dcd9b5299f199e5c5dc/transformed/savedstate-1.2.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/4317f6c378b097a64ba7522ec35c42f9/transformed/lifecycle-viewmodel-ktx-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/4317f6c378b097a64ba7522ec35c42f9/transformed/lifecycle-viewmodel-ktx-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/50cb4ddb665023df0a405d2cdb5f31b6/transformed/lifecycle-viewmodel-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/50cb4ddb665023df0a405d2cdb5f31b6/transformed/lifecycle-viewmodel-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime-ktx:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/a4eb250ebe11c365828a0ec66f2b1816/transformed/lifecycle-runtime-ktx-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime-ktx:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/a4eb250ebe11c365828a0ec66f2b1816/transformed/lifecycle-runtime-ktx-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-process:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/882e6adca7414753b42ec37b627602f8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:21:5-44
+MERGED from [androidx.lifecycle:lifecycle-process:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/882e6adca7414753b42ec37b627602f8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:21:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/1ef61bd382ded24378c1cd7f3e922102/transformed/lifecycle-livedata-core-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/1ef61bd382ded24378c1cd7f3e922102/transformed/lifecycle-livedata-core-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/85aceba5a125bc30970a02742e70bacf/transformed/lifecycle-livedata-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/85aceba5a125bc30970a02742e70bacf/transformed/lifecycle-livedata-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/d48e5a8eeafb0bf184f20318888cb7c8/transformed/lifecycle-runtime-2.6.2/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/d48e5a8eeafb0bf184f20318888cb7c8/transformed/lifecycle-runtime-2.6.2/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9341dc9d15d402582c25940221eea889/transformed/lifecycle-viewmodel-savedstate-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9341dc9d15d402582c25940221eea889/transformed/lifecycle-viewmodel-savedstate-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core-ktx:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/1b7298b3bc3566a8f0039615ce2619b3/transformed/core-ktx-1.15.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.core:core-ktx:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/1b7298b3bc3566a8f0039615ce2619b3/transformed/core-ktx-1.15.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:21:5-44
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:21:5-44
+MERGED from [androidx.startup:startup-runtime:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c4172c27c6f62d3f03fa65afe5880c14/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
+MERGED from [androidx.startup:startup-runtime:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c4172c27c6f62d3f03fa65afe5880c14/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
+MERGED from [androidx.tracing:tracing:1.2.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/17a61d21d425d9635a2ec703fab8d5dc/transformed/tracing-1.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.tracing:tracing:1.2.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/17a61d21d425d9635a2ec703fab8d5dc/transformed/tracing-1.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.tracing:tracing-ktx:1.2.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/4266513f38c3892f5416566ed3a084d8/transformed/tracing-ktx-1.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.tracing:tracing-ktx:1.2.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/4266513f38c3892f5416566ed3a084d8/transformed/tracing-ktx-1.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.annotation:annotation-experimental:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/3164b75ce7ef917bd0805949e2b27159/transformed/annotation-experimental-1.4.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.annotation:annotation-experimental:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/3164b75ce7ef917bd0805949e2b27159/transformed/annotation-experimental-1.4.1/AndroidManifest.xml:5:5-44
+MERGED from [com.google.mediapipe:tasks-vision:0.10.35] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0ff027665bb4832ba4566f6a0050e31f/transformed/tasks-vision-0.10.35/AndroidManifest.xml:5:5-7:41
+MERGED from [com.google.mediapipe:tasks-vision:0.10.35] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0ff027665bb4832ba4566f6a0050e31f/transformed/tasks-vision-0.10.35/AndroidManifest.xml:5:5-7:41
+MERGED from [androidx.cursoradapter:cursoradapter:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/a22925dad9116f8de29e0fcb6022ca5f/transformed/cursoradapter-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.cursoradapter:cursoradapter:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/a22925dad9116f8de29e0fcb6022ca5f/transformed/cursoradapter-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.interpolator:interpolator:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/505602b0f256cfda1d320d28a4eaef16/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.interpolator:interpolator:1.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/505602b0f256cfda1d320d28a4eaef16/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/8e169fcf294aae777cfda4fb87d00e56/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/8e169fcf294aae777cfda4fb87d00e56/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.exifinterface:exifinterface:1.3.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/229ac4f61e30b1578cbc22b452132ddd/transformed/exifinterface-1.3.2/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.exifinterface:exifinterface:1.3.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/229ac4f61e30b1578cbc22b452132ddd/transformed/exifinterface-1.3.2/AndroidManifest.xml:20:5-22:41
+MERGED from [com.google.mediapipe:tasks-core:0.10.35] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0d7506a32c4ab413f0ce2883c7564e1/transformed/tasks-core-0.10.35/AndroidManifest.xml:5:5-7:41
+MERGED from [com.google.mediapipe:tasks-core:0.10.35] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0d7506a32c4ab413f0ce2883c7564e1/transformed/tasks-core-0.10.35/AndroidManifest.xml:5:5-7:41
+MERGED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:19:5-21:41
+MERGED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:19:5-21:41
+MERGED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:18:5-20:41
+MERGED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:18:5-20:41
+MERGED from [com.google.android.datatransport:transport-api:3.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/3f9e3a228245234bba49b3fa63fad690/transformed/transport-api-3.0.0/AndroidManifest.xml:18:5-20:41
+MERGED from [com.google.android.datatransport:transport-api:3.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/3f9e3a228245234bba49b3fa63fad690/transformed/transport-api-3.0.0/AndroidManifest.xml:18:5-20:41
+MERGED from [androidx.arch.core:core-runtime:2.2.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/12faf5a111760e933bb5f6f14066471f/transformed/core-runtime-2.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.arch.core:core-runtime:2.2.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/12faf5a111760e933bb5f6f14066471f/transformed/core-runtime-2.2.0/AndroidManifest.xml:20:5-44
+MERGED from [com.google.firebase:firebase-encoders-json:18.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/92dab9a75e4876f40938cf52b533d861/transformed/firebase-encoders-json-18.0.0/AndroidManifest.xml:19:5-21:41
+MERGED from [com.google.firebase:firebase-encoders-json:18.0.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/92dab9a75e4876f40938cf52b533d861/transformed/firebase-encoders-json-18.0.0/AndroidManifest.xml:19:5-21:41
+	android:targetSdkVersion
+		INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /Users/burakozturk/Utils/virtualmeowcatcam/androidVersion/app/src/main/AndroidManifest.xml
+service#androidx.camera.core.impl.MetadataHolderService
+ADDED from [androidx.camera:camera-core:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/6257065b4943583188e21c38e5dab8dc/transformed/camera-core-1.4.1/AndroidManifest.xml:29:9-33:78
+MERGED from [androidx.camera:camera-camera2:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/eba5fbec619fc340d880ea8db0f6d690/transformed/camera-camera2-1.4.1/AndroidManifest.xml:24:9-33:19
+MERGED from [androidx.camera:camera-camera2:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/eba5fbec619fc340d880ea8db0f6d690/transformed/camera-camera2-1.4.1/AndroidManifest.xml:24:9-33:19
+	android:enabled
+		ADDED from [androidx.camera:camera-core:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/6257065b4943583188e21c38e5dab8dc/transformed/camera-core-1.4.1/AndroidManifest.xml:31:13-36
+	android:exported
+		ADDED from [androidx.camera:camera-core:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/6257065b4943583188e21c38e5dab8dc/transformed/camera-core-1.4.1/AndroidManifest.xml:32:13-37
+	tools:ignore
+		ADDED from [androidx.camera:camera-core:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/6257065b4943583188e21c38e5dab8dc/transformed/camera-core-1.4.1/AndroidManifest.xml:33:13-75
+	android:name
+		ADDED from [androidx.camera:camera-core:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/6257065b4943583188e21c38e5dab8dc/transformed/camera-core-1.4.1/AndroidManifest.xml:30:13-75
+meta-data#androidx.camera.core.impl.MetadataHolderService.DEFAULT_CONFIG_PROVIDER
+ADDED from [androidx.camera:camera-camera2:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/eba5fbec619fc340d880ea8db0f6d690/transformed/camera-camera2-1.4.1/AndroidManifest.xml:30:13-32:89
+	android:value
+		ADDED from [androidx.camera:camera-camera2:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/eba5fbec619fc340d880ea8db0f6d690/transformed/camera-camera2-1.4.1/AndroidManifest.xml:32:17-86
+	android:name
+		ADDED from [androidx.camera:camera-camera2:1.4.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/eba5fbec619fc340d880ea8db0f6d690/transformed/camera-camera2-1.4.1/AndroidManifest.xml:31:17-103
+provider#androidx.startup.InitializationProvider
+ADDED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:24:9-32:20
+MERGED from [androidx.lifecycle:lifecycle-process:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/882e6adca7414753b42ec37b627602f8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:24:9-32:20
+MERGED from [androidx.lifecycle:lifecycle-process:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/882e6adca7414753b42ec37b627602f8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:24:9-32:20
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:24:9-32:20
+MERGED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:24:9-32:20
+MERGED from [androidx.startup:startup-runtime:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c4172c27c6f62d3f03fa65afe5880c14/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
+MERGED from [androidx.startup:startup-runtime:1.1.1] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c4172c27c6f62d3f03fa65afe5880c14/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
+	tools:node
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:28:13-31
+	android:authorities
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:26:13-68
+	android:exported
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:27:13-37
+	android:name
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:25:13-67
+meta-data#androidx.emoji2.text.EmojiCompatInitializer
+ADDED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:29:13-31:52
+	android:value
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:31:17-49
+	android:name
+		ADDED from [androidx.emoji2:emoji2:1.3.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/9db4893c4b647a82b69bd1409aac888b/transformed/emoji2-1.3.0/AndroidManifest.xml:30:17-75
+permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:22:5-24:47
+	android:protectionLevel
+		ADDED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:24:9-44
+	android:name
+		ADDED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:23:9-81
+permission#com.virtualmeowcatcam.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:22:5-24:47
+	android:protectionLevel
+		ADDED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:24:9-44
+	android:name
+		ADDED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:23:9-81
+uses-permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:26:5-97
+	android:name
+		ADDED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:26:22-94
+uses-permission#com.virtualmeowcatcam.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+ADDED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:26:5-97
+	android:name
+		ADDED from [androidx.core:core:1.15.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/f3a6f1398298b9f75006b218603b1505/transformed/core-1.15.0/AndroidManifest.xml:26:22-94
+meta-data#androidx.lifecycle.ProcessLifecycleInitializer
+ADDED from [androidx.lifecycle:lifecycle-process:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/882e6adca7414753b42ec37b627602f8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:29:13-31:52
+	android:value
+		ADDED from [androidx.lifecycle:lifecycle-process:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/882e6adca7414753b42ec37b627602f8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:31:17-49
+	android:name
+		ADDED from [androidx.lifecycle:lifecycle-process:2.6.2] /Users/burakozturk/.gradle/caches/9.7.1/transforms/882e6adca7414753b42ec37b627602f8/transformed/lifecycle-process-2.6.2/AndroidManifest.xml:30:17-78
+meta-data#androidx.profileinstaller.ProfileInstallerInitializer
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:29:13-31:52
+	android:value
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:31:17-49
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:30:17-85
+receiver#androidx.profileinstaller.ProfileInstallReceiver
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:34:9-52:20
+	android:enabled
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:37:13-35
+	android:exported
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:38:13-36
+	android:permission
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:39:13-57
+	android:directBootAware
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:36:13-44
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:35:13-76
+intent-filter#action:name:androidx.profileinstaller.action.INSTALL_PROFILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:40:13-42:29
+action#androidx.profileinstaller.action.INSTALL_PROFILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:17-91
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:25-88
+intent-filter#action:name:androidx.profileinstaller.action.SKIP_FILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:43:13-45:29
+action#androidx.profileinstaller.action.SKIP_FILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:17-85
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:25-82
+intent-filter#action:name:androidx.profileinstaller.action.SAVE_PROFILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:46:13-48:29
+action#androidx.profileinstaller.action.SAVE_PROFILE
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:17-88
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:25-85
+intent-filter#action:name:androidx.profileinstaller.action.BENCHMARK_OPERATION
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:49:13-51:29
+action#androidx.profileinstaller.action.BENCHMARK_OPERATION
+ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:17-95
+	android:name
+		ADDED from [androidx.profileinstaller:profileinstaller:1.4.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/c0ea4bbb25582b14db359dcf732dd338/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:25-92
+uses-permission#android.permission.ACCESS_NETWORK_STATE
+ADDED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:25:5-79
+MERGED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:22:5-79
+MERGED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:22:5-79
+	android:name
+		ADDED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:25:22-76
+uses-permission#android.permission.INTERNET
+ADDED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:26:5-67
+	android:name
+		ADDED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:26:22-64
+service#com.google.android.datatransport.runtime.backends.TransportBackendDiscovery
+ADDED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:29:9-35:19
+MERGED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:36:9-38:40
+MERGED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:36:9-38:40
+	android:exported
+		ADDED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:31:13-37
+	android:name
+		ADDED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:30:13-103
+meta-data#backend:com.google.android.datatransport.cct.CctBackendFactory
+ADDED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:32:13-34:39
+	android:value
+		ADDED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:34:17-36
+	android:name
+		ADDED from [com.google.android.datatransport:transport-backend-cct:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/0befc01a80076ba3fae42ee7fe3662bb/transformed/transport-backend-cct-3.1.0/AndroidManifest.xml:33:17-94
+service#com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService
+ADDED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:26:9-30:19
+	android:exported
+		ADDED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:28:13-37
+	android:permission
+		ADDED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:29:13-69
+	android:name
+		ADDED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:27:13-117
+receiver#com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver
+ADDED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:32:9-34:40
+	android:exported
+		ADDED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:34:13-37
+	android:name
+		ADDED from [com.google.android.datatransport:transport-runtime:3.1.0] /Users/burakozturk/.gradle/caches/9.7.1/transforms/83026aff9da139cf666537ce9dea6aab/transformed/transport-runtime-3.1.0/AndroidManifest.xml:33:13-132

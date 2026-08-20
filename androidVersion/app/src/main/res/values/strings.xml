@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Virtual Meow Cat Cam</string>
+    <string name="camera_permission_required">Camera access is required to run gesture detection.</string>
+</resources>

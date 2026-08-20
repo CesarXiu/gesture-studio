@@ -72,6 +72,14 @@ The repository still contains earlier prototype files such as:
 
 Those are useful as references, but the active virtual-camera path is `obs_overlay.py`.
 
+## Android implementation
+
+The native Android implementation is under `androidVersion/`. It uses Kotlin, CameraX, and MediaPipe Tasks Vision, and packages the hand/face models plus the meme assets. The processed output is separated behind a `ProcessedFrameSink` so the in-app preview can later share the same frames with a device-specific virtual-camera adapter.
+
+The original `memes/spin cat.mov` is bundled unchanged as an Android asset. Its frame-by-frame playback still needs to be connected to the Android renderer; MOV codec/container support varies by device, so playback must be checked on the target phone rather than assuming MP4 support.
+
+System-wide camera publication is not available to a regular Android APK through the public SDK. It requires a target-device-specific Camera HAL/provider integration, a privileged/rooted module, or an Android-to-desktop bridge. The in-app processed preview is the reference fallback until that output path is selected.
+
 ## Live debug HUD
 
 The camera feed includes a small overlay in the top-left corner with things like:
