@@ -350,15 +350,17 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 
 **Criterio de salida:** existe una prueba funcional de webcam → reconocimiento → cámara virtual → OBS.
 
-### Fase 1 — Motor modular y salida
-- [ ] Extraer captura, tracking, reconocimiento por reglas, renderizado y adaptador de salida.
-- [ ] Implementar modo solo contenido y recurso neutral.
-- [ ] Implementar el modelo `AppSettings`, el servicio de configuración JSON y las operaciones de dispositivos y estado de sesión descritas en la sección 4.2.
-- [ ] Exponer dichas operaciones mediante una herramienta de consola para configurar y probar el motor antes de la UI.
-- [ ] Implementar ejecución sin interfaz y apagado controlado.
-- [ ] Añadir pruebas de contratos y manejo de errores.
+### Fase 1 — Motor modular y salida (implementada)
+- [x] Extraer captura, tracking, reconocimiento por reglas, renderizado y adaptador de salida (`src/gesture_studio/`). Los prototipos reutilizan las reglas, el catálogo y el renderizado extraídos.
+- [x] Implementar modo solo contenido y recurso neutral (`output.mode`, `output.neutral`, `output.backgroundColor`).
+- [x] Implementar el modelo `AppSettings`, el servicio de configuración JSON y las operaciones de dispositivos y estado de sesión descritas en la sección 4.2 (`Engine.start/stop/status/request_stop`, `probe_devices`, `probe_outputs`).
+- [x] Exponer dichas operaciones mediante una herramienta de consola (`studio.py devices|outputs|config|run`).
+- [x] Implementar ejecución sin interfaz y apagado controlado. Hilos separados de captura (último fotograma), detección (`detection.fps`) y publicación (`output.fps`); reconexión de la webcam sin detener la salida.
+- [ ] Añadir pruebas de contratos y manejo de errores (aplazado por decisión del usuario para acelerar la entrega).
 
 **Criterio de salida:** un proceso sin ventanas publica contenido variable por gesto y libera correctamente los dispositivos al salir.
+
+**Resultados (2026-12-21):** verificado con hardware una sesión de 10 s con webcam índice 1 y `OBS Virtual Camera` en `content_only`: captura, detección y publicación a 30 FPS, parada en 0,6 s y webcam reabrible después. Con dispositivos simulados se verificaron ambos modos de salida, la reconexión tras perder la webcam y la liberación de recursos. El usuario confirmó en OBS, con `studio.py run --camera 1`, que el contenido cambia según el gesto: criterio de salida cumplido. Pendiente: sesiones prolongadas y pruebas automatizadas.
 
 ### Fase 2 — Reconocimiento personalizado
 - [ ] Diseñar el vector de características versionado y el formato de muestras.
@@ -412,7 +414,7 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 ## 13. Directrices para Codex
 
 1. Leer este documento y examinar el repositorio real antes de editar.
-2. Empezar exclusivamente por la fase 0; no generar toda la arquitectura ni una UI completa en la primera tarea.
+2. Avanzar fase a fase según el roadmap; no generar toda la arquitectura ni una UI completa en una sola tarea.
 3. Reportar incompatibilidades, dependencias, restricciones de licencia y decisiones pendientes antes de una refactorización extensa.
 4. Mantener un flujo ejecutable en cada fase, con commits pequeños y cambios reversibles.
 5. No reemplazar el detector de referencia por un clasificador complejo antes de establecer una línea base funcional.

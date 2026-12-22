@@ -6,12 +6,17 @@ import pyvirtualcam
 # Import components from original script
 import gesture_meme as gm
 
-# --- Configuration Constants ---
-PADDING = 20                  # Padding from edges in pixels
-BORDER_THICKNESS = 5         # Red frame border thickness in pixels
-BORDER_COLOR = (0, 0, 255)    # Red in BGR format
-CAT_HEIGHT_PERCENT = 0.75     # Target cat height as % of webcam height
-MAX_WIDTH_PERCENT = 0.30      # Maximum cat width as % of webcam width (30%)
+# Overlay drawing lives in the gesture_studio package (imported via gesture_meme)
+from gesture_studio.rendering import (  # noqa: E402,F401
+    BORDER_COLOR,
+    BORDER_THICKNESS,
+    CAT_HEIGHT_PERCENT,
+    MAX_WIDTH_PERCENT,
+    PADDING,
+    compute_overlay_size,
+    overlay_rgba_with_border,
+)
+
 TARGET_FPS = 30
 
 
@@ -36,57 +41,6 @@ def load_memes_rgba():
             imgs.append(img)
         cache[gesture] = imgs
     return cache
-
-
-def compute_overlay_size(img_h, img_w, frame_h, frame_w):
-    """Calculates overlay dimensions based on height % and width limits."""
-    available_h = max(10, int(frame_h * CAT_HEIGHT_PERCENT) - (2 * PADDING))
-    aspect = img_w / float(img_h)
-
-    target_h = available_h
-    target_w = int(target_h * aspect)
-
-    max_w = max(10, int(frame_w * MAX_WIDTH_PERCENT) - (2 * PADDING))
-    if target_w > max_w:
-        target_w = max_w
-        target_h = int(target_w / aspect)
-
-    return target_w, target_h
-
-
-def overlay_rgba_with_border(background, overlay_rgba, align_right=True):
-    """Blends RGBA overlay onto background frame with a red bounding border."""
-    bg_h, bg_w = background.shape[:2]
-    h_ov, w_ov = overlay_rgba.shape[:2]
-
-    target_w, target_h = compute_overlay_size(h_ov, w_ov, bg_h, bg_w)
-    resized_ov = cv2.resize(overlay_rgba, (target_w, target_h), interpolation=cv2.INTER_AREA)
-
-    y1, y2 = PADDING, PADDING + target_h
-    if align_right:
-        x1, x2 = bg_w - PADDING - target_w, bg_w - PADDING
-    else:
-        x1, x2 = PADDING, PADDING + target_w
-
-    if y2 > bg_h or x2 > bg_w or x1 < 0 or y1 < 0:
-        return background
-
-    overlay_rgb = resized_ov[:, :, :3]
-    alpha = (resized_ov[:, :, 3] / 255.0)[:, :, np.newaxis]
-
-    roi = background[y1:y2, x1:x2]
-    blended = (alpha * overlay_rgb + (1.0 - alpha) * roi).astype(np.uint8)
-    background[y1:y2, x1:x2] = blended
-
-    cv2.rectangle(
-        background,
-        (x1 - BORDER_THICKNESS, y1 - BORDER_THICKNESS),
-        (x2 + BORDER_THICKNESS, y2 + BORDER_THICKNESS),
-        BORDER_COLOR,
-        BORDER_THICKNESS,
-    )
-
-    return background
 
 
 def main(camera_index=0):

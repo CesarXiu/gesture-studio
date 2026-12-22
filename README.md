@@ -2,7 +2,7 @@
 
 Aplicación de escritorio en desarrollo para Windows 10/11. Su objetivo es permitir que una persona registre sus propios gestos mediante una webcam, los asocie a contenido multimedia y publique el resultado como cámara virtual para OBS, incluso con la interfaz minimizada.
 
-**Estado actual:** fase 0 completada. La detección y la salida a OBS funcionan en Windows de acuerdo con la prueba del usuario. La medición inicial de rendimiento se omitió por decisión del usuario. La siguiente fase es desarrollar el motor modular y la salida de solo contenido.
+**Estado actual:** fase 1 completada y verificada por el usuario en OBS. El motor modular `src/gesture_studio/` funciona sin ventanas, publica solo el contenido del gesto (o webcam + contenido) en OBS Virtual Camera, se configura mediante JSON y una herramienta de consola (`studio.py`) y libera la webcam al detenerse. Las pruebas unitarias se aplazaron por decisión del usuario. La siguiente fase es el reconocimiento personalizado por ejemplos.
 
 - [Plan técnico y roadmap](docs/GESTURE_STUDIO_PLAN.md)
 - [Instrucciones de desarrollo para agentes](AGENTS.md)
@@ -24,8 +24,10 @@ La reproducción de GIF y videos, los gestos dinámicos y el registro de expresi
 
 | Archivo o directorio | Función actual |
 | --- | --- |
-| `gesture_meme.py` | Prototipo Python. Captura webcam, extrae landmarks, aplica reglas y abre ventanas Camera y Meme con diagnóstico. |
-| `obs_overlay.py` | Prototipo de publicación mediante pyvirtualcam. Reutiliza `gesture_meme.py` y superpone el meme a la webcam. |
+| `studio.py` | Consola del motor: dispositivos, configuración y ejecución sin ventanas. |
+| `src/gesture_studio/` | Motor modular: `settings`, `capture`, `tracking`, `rules`, `recognition`, `rendering`, `output`, `engine`, `cli`. |
+| `gesture_meme.py` | Prototipo Python con ventanas Camera y Meme y diagnóstico. Importa reglas y catálogo desde `src/gesture_studio/`. |
+| `obs_overlay.py` | Prototipo de publicación mediante pyvirtualcam. Reutiliza `gesture_meme.py` y el renderizado del paquete para superponer el meme a la webcam. |
 | `models/` | Modelos locales MediaPipe de manos y rostro (`.task`). |
 | `memes/` | Imágenes y un video MOV usados por las reglas existentes. |
 | `requirements.txt` | Dependencias Python fijadas y verificadas con Python 3.13.3 en Windows. |
@@ -88,6 +90,35 @@ py -3.13 -m venv .venv
 
 La instalación de `requirements.txt` se completó en Windows con MediaPipe 1.0.0, NumPy 2.5.1, OpenCV contrib 5.0.0.93, pyvirtualcam 0.15.0 y Pillow 12.3.0. Se conservó `opencv-contrib-python` como única distribución que proporciona `cv2`. `pip check` no reportó incompatibilidades.
 
+### Motor sin interfaz (fase 1)
+
+`studio.py` usa el motor modular. Ejecutar desde la raíz:
+
+```powershell
+.\.venv\Scripts\python.exe studio.py devices              # lista webcams por índice (cierra antes otros programas que la usen)
+.\.venv\Scripts\python.exe studio.py outputs              # comprueba backends de cámara virtual (obs, unitycapture)
+.\.venv\Scripts\python.exe studio.py config init          # crea %LOCALAPPDATA%\GestureStudio\settings.json
+.\.venv\Scripts\python.exe studio.py config set input.deviceIndex 1
+.\.venv\Scripts\python.exe studio.py config show
+.\.venv\Scripts\python.exe studio.py run                  # sesión sin ventanas hasta Ctrl+C
+.\.venv\Scripts\python.exe studio.py run --camera 1 --mode webcam_overlay --stats 5
+.\.venv\Scripts\python.exe studio.py run --preview        # ventana de la salida, sin OBS (q/Esc para salir)
+```
+
+Las opciones de `run` (`--camera`, `--mode`, `--output`, `--device`, `--preview`) no se guardan. `--config RUTA` permite usar otro archivo. Ajustes disponibles (`config set seccion.clave valor`):
+
+| Sección | Claves |
+| --- | --- |
+| `input` | `deviceIndex`, `backend` (`dshow`, `msmf`, `any`), `width`, `height`, `fps`, `fourcc` (`"MJPG"` o `null`), `mirror` |
+| `output` | `backend` (`obs`, `unitycapture`, `window`), `device`, `width`, `height`, `fps`, `mode` (`content_only`, `webcam_overlay`), `backgroundColor` (`#RRGGBB`), `neutral` (`asset` muestra el recurso neutral, `background` solo el color de fondo) |
+| `detection` | `fps` (frecuencia máxima de detección), `stableFrames`, `neutralFallbackMs` |
+
+El archivo se valida al cargarlo y al guardarlo, y se escribe de forma atómica; los errores indican la clave afectada. Si no existe se usan los valores predeterminados.
+
+Funcionamiento: un hilo lee la webcam y conserva solo el último fotograma; otro ejecuta MediaPipe, las reglas y la estabilización a `detection.fps`; un tercero publica a `output.fps` repitiendo el último contenido. En modo `content_only` (predeterminado) la imagen de la webcam no sale del equipo: OBS recibe el recurso centrado y escalado sobre el color de fondo. Si la webcam deja de entregar fotogramas, el motor intenta reabrirla cada 2 s sin detener la cámara virtual. `Ctrl+C`, `Ctrl+Break` o cerrar la ventana de vista previa detienen la sesión y liberan webcam, modelos y cámara virtual. Antes de ejecutar `run` con el backend `obs`, detener «Iniciar cámara virtual» en OBS: ambos usan el mismo dispositivo.
+
+Limitaciones: OpenCV no ofrece nombres de webcam, por lo que se identifican por índice y los índices pueden cambiar. El catálogo de gestos sigue siendo el de las reglas de referencia (`src/gesture_studio/catalog.py`); los gestos personalizados llegan en la fase 2.
+
 ### Probar la detección original
 
 Cuando estén instaladas las dependencias:
@@ -109,7 +140,7 @@ Los índices pueden variar al conectar o retirar dispositivos. La selección aut
 ### Probar la salida hacia OBS
 
 1. Cerrar el detector anterior para liberar la webcam.
-2. Disponer de un controlador de cámara virtual compatible en Windows. Unity Capture es un candidato pendiente de validación para recibir la salida en OBS.
+2. Disponer de un controlador de cámara virtual compatible en Windows. `studio.py outputs` indica cuáles están disponibles; en el equipo de prueba solo lo está `OBS Virtual Camera` (Unity Capture no está instalado).
 3. Ejecutar desde PowerShell:
 
    ```powershell
@@ -151,8 +182,8 @@ La revisión inicial comprobó la sintaxis de los dos scripts Python y del módu
 | Fase | Entregable |
 | --- | --- |
 | 0 — Auditoría y referencia (completada) | Webcam → reconocimiento → cámara virtual → OBS probado en Windows. |
-| 1 — Motor modular (siguiente) | Proceso independiente de la UI con salida de solo contenido y apagado controlado. |
-| 2 — Reconocimiento personalizado | Registrar y reconocer al menos tres gestos nuevos con ejemplos. |
+| 1 — Motor modular (implementada) | Proceso independiente de la UI con salida de solo contenido y apagado controlado. |
+| 2 — Reconocimiento personalizado (siguiente) | Registrar y reconocer al menos tres gestos nuevos con ejemplos. |
 | 3 — Paquetes | Persistencia local, cambio en caliente e importación/exportación. |
 | 4 — Aplicación de escritorio | Panel principal, editor, biblioteca y bandeja del sistema. |
 | 5 — Distribución | Pruebas de rendimiento, estabilidad e instalador para Windows. |
@@ -162,4 +193,4 @@ El stack previsto es Python, OpenCV, NumPy, MediaPipe Tasks, pyvirtualcam, PySid
 
 ## Procedencia
 
-Gesture Studio parte del repositorio [virtualmeowcatcam](https://github.com/burakozturk01/virtualmeowcatcam), fork de [meowmeowcatcam](https://github.com/catherpiee/meowmeowcatcam). Los nombres, modelos y recursos existentes conservan su procedencia. La revisión de autorizaciones de reutilización y distribución forma parte de la fase 0.
+Gesture Studio parte del repositorio [virtualmeowcatcam](https://github.com/burakozturk01/virtualmeowcatcam), fork de [meowmeowcatcam](https://github.com/catherpiee/meowmeowcatcam). Los nombres, modelos y recursos existentes conservan su procedencia. La revisión de autorizaciones de reutilización y distribución se aplazó por decisión del usuario y sigue pendiente antes de distribuir.
