@@ -1,0 +1,389 @@
+# Gesture Studio — Documento inicial del proyecto
+
+**Estado:** propuesta técnica · v0.1  
+**Plataforma inicial:** Windows 10/11 · aplicación de escritorio  
+**Repositorio de referencia:** [virtualmeowcatcam](https://github.com/burakozturk01/virtualmeowcatcam), fork de [meowmeowcatcam](https://github.com/catherpiee/meowmeowcatcam).
+
+## 1. Visión
+
+Gesture Studio será una aplicación de escritorio que reconoce gestos de las manos y expresiones o movimientos faciales mediante una webcam. El usuario podrá registrar sus propios gestos, asociarlos a contenido multimedia, organizarlos en paquetes intercambiables y publicar el resultado mediante una cámara virtual para utilizarlo en OBS y otras aplicaciones compatibles.
+
+El valor principal del proyecto no es mostrar memes predefinidos: es ofrecer un sistema configurable en el que el usuario pueda crear nuevos gestos sin editar el código fuente ni entrenar manualmente un modelo de inteligencia artificial.
+
+La aplicación deberá continuar procesando la webcam cuando su interfaz esté minimizada o cerrada hacia la bandeja del sistema, sin capturar ventanas ni depender de un navegador abierto.
+
+## 2. Objetivos funcionales
+
+- Seleccionar una webcam y controlar el inicio y la detención de la detección.
+- Registrar gestos desde una interfaz visual, guiando al usuario para capturar ejemplos.
+- Asignar una imagen, GIF o video a cada gesto.
+- Crear, editar, duplicar, importar y exportar paquetes de gestos.
+- Cambiar el paquete activo sin reiniciar la aplicación ni la cámara virtual.
+- Visualizar el gesto detectado, su nivel de similitud y el contenido que activa.
+- Generar una salida de video que OBS pueda recibir como dispositivo de captura.
+- Ejecutarse en segundo plano y ofrecer controles desde la bandeja del sistema.
+- Funcionar localmente, sin cuentas, conexión a un servidor ni servicios de IA externos.
+
+## 3. Alcance inicial (MVP)
+
+La primera versión debe priorizar una aplicación funcional sobre una interfaz compleja.
+
+| Incluido en el MVP | Evolución posterior |
+| --- | --- |
+| Gestos estáticos de una o dos manos | Gestos con secuencias de movimiento |
+| Registro de varios ejemplos por gesto | Personalización facial y gestos combinados complejos |
+| Imágenes PNG, JPG y WebP estáticas | GIF animados y videos en bucle (MP4, WebM) |
+| Múltiples paquetes, uno activo | Capas y combinación simultánea de paquetes |
+| Salida del contenido seleccionado | Composiciones avanzadas y múltiples salidas |
+| Ajustes de cámara, resolución y FPS | Automatización, perfiles por aplicación y hotkeys |
+| Almacenamiento local y exportación de paquetes | Catálogo comunitario y sincronización opcional |
+
+La detección facial existente del proyecto de referencia podrá conservarse como un conjunto de reglas predefinidas si resulta compatible. Esto no debe confundirse con la capacidad de registrar expresiones faciales nuevas, que requiere una fase adicional.
+
+## 4. Arquitectura propuesta
+
+Separar la interfaz del motor de reconocimiento desde el principio. El motor debe poder funcionar sin interfaz gráfica.
+
+```mermaid
+flowchart TD
+    CAM[Webcam física] --> CAP[Captura de fotogramas]
+    CAP --> TRACK[MediaPipe: landmarks]
+    TRACK --> FEAT[Normalización y extracción de características]
+    FEAT --> MATCH[Reconocedor de gestos]
+    PACK[Paquete activo] --> MATCH
+    MATCH --> STATE[Estabilización y selección]
+    STATE --> RENDER[Renderizador de contenido]
+    ASSETS[Almacenamiento multimedia] --> RENDER
+    RENDER --> VCam[Cámara virtual]
+    VCam --> OBS[OBS / aplicaciones compatibles]
+    CAP --> UI[Interfaz y vista previa opcional]
+    TRACK --> UI
+    STATE --> UI
+    UI --> PACK
+    UI --> STORE[Configuración y persistencia local]
+    STORE --> PACK
+```
+
+### 4.1 Decisiones de tecnología (provisionales)
+
+| Componente | Propuesta | Motivo |
+| --- | --- | --- |
+| Motor | Python | Aprovechar el reconocimiento del proyecto de referencia y reducir el costo inicial |
+| Captura y procesamiento | OpenCV + NumPy | Manipulación de fotogramas y características |
+| Seguimiento | MediaPipe Tasks | Obtención de puntos de referencia de manos y rostro |
+| Reconocimiento personalizado | Clasificador local por ejemplos | Permitir registrar gestos sin entrenar una red neuronal desde cero |
+| Salida de video | pyvirtualcam + controlador compatible | Separar la publicación de video del detector |
+| Interfaz | PySide6 / Qt | Escritorio, vista previa, bandeja y empaquetado en una misma tecnología |
+| Persistencia | SQLite + archivos multimedia locales | Simplicidad, relaciones entre entidades y funcionamiento sin conexión |
+| Pruebas | pytest | Pruebas del reconocimiento, persistencia y ciclo de vida |
+| Empaquetado futuro | PyInstaller, sujeto a validación | Distribución de escritorio sin exigir Python al usuario final |
+
+No fijar versiones de bibliotecas hasta verificar la compatibilidad de Python, MediaPipe, OpenCV y pyvirtualcam en Windows. Preferir una versión de Python y dependencias reproducibles con un archivo de bloqueo o requisitos fijados.
+
+PySide6 es una propuesta, no un requisito definitivo. Si se elige React + TypeScript para la UI, mantener el motor Python separado y usar un canal IPC local con contratos tipados; evaluar Electron o Tauri solo después de validar la cámara virtual. No introducir un servidor HTTP ni una arquitectura distribuida si no aportan valor.
+
+## 5. Motor de reconocimiento
+
+### 5.1 Seguimiento y formación de características
+
+La webcam proporciona fotogramas al detector. MediaPipe devuelve landmarks (puntos de referencia), no una lista ilimitada de gestos personalizados ya reconocidos. Implementar una capa independiente que transforme estos datos en características comparables:
+
+- Posiciones relativas al centro de la mano y normalización de escala.
+- Ángulos entre articulaciones y distancias relativas.
+- Número de manos presentes y lateralidad.
+- Para dos manos, distancia, orientación y posición relativa entre ambas.
+- Normalización de rotación cuando corresponda, sin eliminar diferencias de orientación que sean parte del gesto.
+- Manejo explícito del espejo de la webcam y la diferencia entre mano izquierda y derecha.
+
+No almacenar como plantilla las coordenadas absolutas de pantalla; producirían un reconocimiento demasiado dependiente de la posición de la persona.
+
+### 5.2 Registro de gestos estáticos
+
+Flujo propuesto:
+
+1. El usuario crea un gesto, le da un nombre y elige una o dos manos.
+2. La UI guía la colocación de las manos mediante una vista previa.
+3. Se captura una serie de ejemplos de landmarks con pequeñas variaciones de posición, distancia e iluminación.
+4. El motor normaliza y descarta ejemplos inválidos o redundantes.
+5. Se genera o actualiza un clasificador del paquete activo.
+6. El usuario prueba el gesto y lo compara con otros gestos registrados.
+7. Asigna el contenido multimedia y guarda.
+
+Como punto de partida, usar varias capturas independientes (por ejemplo, 10–30 ejemplos válidos distribuidos en distintas poses de la misma señal), no cientos de fotogramas idénticos de una sola captura. Esta cantidad es ajustable según los resultados.
+
+Probar primero un método basado en distancia a ejemplos (p. ej., vecinos cercanos, k-NN) o prototipos. Evaluar alternativas como SVM o clasificadores supervisados livianos si se demuestra necesario. La salida será una puntuación de similitud o confianza según el método; no presentarla como probabilidad calibrada si no lo es.
+
+### 5.3 Rechazo y estabilidad
+
+El detector no debe activar un gesto solamente porque sea el más parecido. Debe existir un resultado desconocido o sin gesto.
+
+- Umbral configurable de similitud y margen mínimo entre las mejores coincidencias.
+- Rechazo cuando falten manos o landmarks requeridos.
+- Captura de ejemplos negativos (posición neutral y gestos que no deben activar contenido).
+- Estabilización temporal para evitar parpadeos entre gestos.
+- Cooldown, duración mínima de activación y comportamiento de retorno al estado neutral.
+- Diagnóstico de conflictos entre gestos similares del mismo paquete.
+
+Los valores iniciales deben ajustarse con pruebas, no asumirse universales. El usuario debe poder probar y volver a registrar un gesto sin perder su asignación multimedia.
+
+### 5.4 Gestos dinámicos y faciales (etapa posterior)
+
+Los gestos dinámicos requieren registrar secuencias, no solamente poses. Incorporar ventanas temporales de landmarks y evaluar comparación de secuencias (por ejemplo DTW) o un clasificador temporal local. Definir inicio, final y duración de las muestras.
+
+Las expresiones faciales pueden extraer características propias del rostro. Diferenciar expresiones, movimiento de cabeza y señales combinadas con manos. Conservar un contrato común de detección, pero usar estrategias y modelos de características adecuados a cada modalidad.
+
+## 6. Paquetes de gestos
+
+Un paquete es una colección independiente de gestos, ejemplos, asociaciones multimedia y configuración de reconocimiento.
+
+Ejemplos de uso:
+
+- Paquete de memes de gatos.
+- Paquete para reacciones en streaming.
+- Paquete de efectos personalizados para videojuegos.
+
+### Reglas
+
+- Solo un paquete estará activo en el MVP.
+- El mismo gesto físico puede activar contenido distinto en cada paquete.
+- Editar un paquete no debe afectar otro.
+- Un paquete puede duplicarse, renombrarse, habilitarse o eliminarse.
+- Cambiar de paquete debe actualizar el reconocedor y el contenido neutral de forma atómica, sin reiniciar el dispositivo de salida.
+- Si no se reconoce ningún gesto, mostrar el recurso neutral del paquete o un cuadro vacío según su configuración.
+- Eliminar un recurso debe validar si todavía está asignado a algún gesto.
+
+### Modelo de datos conceptual
+
+| Entidad | Campos relevantes |
+| --- | --- |
+| GesturePack | id, name, description, schemaVersion, defaultAssetId |
+| Gesture | id, packId, name, type, requiredHands, handedness, enabled, threshold |
+| GestureSample | id, gestureId, featureVersion, normalizedFeatures, capturedAt |
+| Asset | id, name, relativePath, mimeType, width, height, durationMs |
+| GestureBinding | gestureId, assetId, playbackMode, priority |
+| AppSettings | activePackId, inputDeviceKey, outputBackend, width, height, fps, backgroundMode |
+
+En el MVP, cada gesto tendrá una sola asociación multimedia. Mantener el modelo de datos independiente de los widgets y de las clases de MediaPipe. Los vectores deben incluir versión de características; si cambia su formato, migrarlos cuando sea posible o solicitar una nueva captura.
+
+### Importación y exportación
+
+Proponer un archivo ZIP con extensión propia, por ejemplo `.gesturepack`.
+
+```text
+example.gesturepack
+├── manifest.json
+├── gestures.json
+├── samples.json
+└── assets/
+    ├── neutral.png
+    └── reaction.png
+```
+
+El manifiesto debe especificar la versión del formato. Importar como un nuevo paquete por defecto; resolver colisiones con IDs nuevos. Validar tipos, tamaños, rutas relativas, archivos faltantes y límites de descompresión. Rechazar rutas fuera de la carpeta de destino, archivos ejecutables y contenido inesperado. Nunca ejecutar código suministrado por un paquete.
+
+## 7. Renderizador y cámara virtual
+
+### 7.1 Salida independiente
+
+La captura física se utilizará para reconocer gestos; no implica que la imagen de la persona deba entrar en OBS.
+
+Modos de salida previstos:
+
+1. **Solo contenido (predeterminado):** imagen o animación asignada al gesto, centrada y escalada sin deformación.
+2. **Webcam + contenido (opcional):** composición sobre el video real.
+3. **Fondo configurable:** color sólido, chroma key o transparencia cuando el controlador y OBS soporten el formato necesario.
+
+La transparencia no debe darse por garantizada en todos los controladores. Si no está soportada, utilizar un fondo configurable o chroma key.
+
+### 7.2 Integración
+
+- Implementar una interfaz `VideoOutput` con operaciones de inicio, envío de fotogramas y detención.
+- Crear primero un adaptador para pyvirtualcam con backend seleccionable.
+- En Windows, validar Unity Capture como dispositivo independiente de la cámara virtual de salida de OBS. No asumir que pyvirtualcam instala o crea un controlador por sí mismo.
+- Mantener una resolución y formato constantes durante cada sesión.
+- Configuración inicial propuesta: 640×480 o 1280×720, 30 FPS de salida.
+- Separar frecuencia de detección y frecuencia de publicación para reducir el consumo de CPU; repetir el último fotograma cuando sea necesario.
+- Liberar dispositivos correctamente ante errores, desconexión o cierre.
+
+OBS deberá poder añadir Gesture Studio como dispositivo de captura y recibir la salida sin que la ventana de la aplicación esté visible. La prueba debe incluir el escenario de juego a pantalla completa y escritorio de un solo monitor.
+
+## 8. UX/UI
+
+Diseño de escritorio original, orientado a una configuración rápida y a la ejecución en segundo plano.
+
+### Panel principal
+
+- Vista previa opcional de la cámara física y de la salida procesada.
+- Selector del paquete activo.
+- Estado de reconocimiento y nombre del gesto actual.
+- Botón iniciar/detener motor.
+- Estado de la webcam y cámara virtual; diagnóstico visible cuando falte un controlador.
+
+### Gestor de paquetes
+
+- Listado de paquetes y contenido neutral.
+- Crear, duplicar, importar, exportar, editar y eliminar.
+- Seleccionar el paquete activo.
+- Vista de tarjetas con nombre, número de gestos y miniatura.
+
+### Editor de gestos
+
+- Listado con miniaturas, nombre, estado y tipo de señal.
+- Asistente de registro: preparación → captura → validación → prueba → asignación.
+- Indicador de muestras válidas, vista de landmarks y alertas de gestos similares.
+- Selector y vista previa del recurso multimedia.
+- Configuración avanzada de sensibilidad, duración y cooldown.
+- Guardar o descartar cambios sin alterar el paquete activo hasta confirmar.
+
+### Biblioteca multimedia
+
+- Importar recursos desde el equipo.
+- Previsualizar y reutilizar un recurso en distintos gestos.
+- Mostrar referencias antes de eliminar archivos.
+- Copiar recursos a almacenamiento administrado por la aplicación para evitar perderlos cuando se muevan los originales.
+
+### Ajustes
+
+- Dispositivo de entrada y salida.
+- Resolución, FPS, espejo, modo de fondo y encuadre.
+- Inicio automático (opcional y desactivado por defecto).
+- Idioma, posibilidad de iniciar minimizado y diagnóstico de rendimiento.
+
+### Bandeja del sistema
+
+- Estado: activo, pausado o error.
+- Iniciar/detener, cambiar paquete, abrir editor y salir.
+- Cerrar la ventana principal puede minimizar a la bandeja previa configuración.
+- La opción Salir debe detener las tareas y liberar la webcam.
+- Nunca ocultar si la webcam se encuentra activa.
+
+## 9. Organización propuesta del repositorio
+
+Adaptar esta estructura al código real existente; no mover todo de golpe.
+
+```text
+gesture-studio/
+├── src/gesture_studio/
+│   ├── app/               # Arranque y coordinación
+│   ├── domain/            # Entidades y contratos
+│   ├── capture/           # Webcam y frame source
+│   ├── tracking/          # Adaptador MediaPipe
+│   ├── recognition/       # Características, matching y estado
+│   ├── registration/      # Captura y validación de ejemplos
+│   ├── packs/             # Paquetes e importación/exportación
+│   ├── media/             # Carga y reproducción de recursos
+│   ├── rendering/         # Composición de fotogramas
+│   ├── output/            # Adaptadores de cámara virtual
+│   ├── persistence/       # SQLite, archivos y migraciones
+│   └── ui/                # Ventanas, vistas y controladores Qt
+├── tests/
+├── resources/
+├── scripts/
+├── docs/
+├── pyproject.toml
+└── README.md
+```
+
+La versión de referencia puede quedar temporalmente disponible como prototipo para comparar el comportamiento mientras se extraen componentes. No introducir dependencias circulares: UI, persistencia y adaptadores dependen de contratos del motor, no al revés.
+
+## 10. Rendimiento, concurrencia y privacidad
+
+- El procesamiento de video no puede bloquear el hilo de UI.
+- Usar colas acotadas o un búfer del último fotograma; descartar cuadros atrasados en lugar de acumular latencia.
+- Una sesión debe poseer la webcam; compartir los fotogramas con la vista previa y el registro de ejemplos.
+- Suspender o limitar la vista previa cuando no se utilice, conservando el motor activo.
+- Evitar decodificar imágenes en cada fotograma; cargar recursos al activar un paquete.
+- Medir latencia de detección a salida, FPS efectivos, CPU y memoria con el juego en ejecución.
+- Como objetivo provisional, evaluar 10–20 detecciones por segundo y 30 FPS de publicación, ajustándolo al hardware sin afectar innecesariamente el gameplay.
+- No enviar fotogramas ni landmarks a servicios externos. Por defecto, guardar ejemplos derivados de landmarks, no fotos ni videos de la persona.
+- Los landmarks también pueden ser datos sensibles: permitir eliminar ejemplos y explicar que se incluyen al exportar los paquetes. No exportar configuración privada, cámara física ni rutas absolutas.
+
+## 11. Roadmap de implementación
+
+### Fase 0 — Auditoría y ejecución de referencia
+- [ ] Revisar código, dependencias, estructura de gestos, modelos y archivos multimedia existentes.
+- [ ] Revisar licencia y permisos del código, modelos y recursos antes de distribuir modificaciones.
+- [ ] Reproducir la detección original en Windows y documentar cómo ejecutarla.
+- [ ] Probar la salida de obs_overlay.py como dispositivo de captura en OBS.
+- [ ] Medir CPU, FPS y latencia iniciales como referencia.
+
+**Criterio de salida:** existe una prueba funcional de webcam → reconocimiento → cámara virtual → OBS.
+
+### Fase 1 — Motor modular y salida
+- [ ] Extraer captura, tracking, reconocimiento por reglas, renderizado y adaptador de salida.
+- [ ] Implementar modo solo contenido y recurso neutral.
+- [ ] Incorporar configuración de cámara, backend, resolución y FPS.
+- [ ] Implementar ejecución sin interfaz y apagado controlado.
+- [ ] Añadir pruebas de contratos y manejo de errores.
+
+**Criterio de salida:** un proceso sin ventanas publica contenido variable por gesto y libera correctamente los dispositivos al salir.
+
+### Fase 2 — Reconocimiento personalizado
+- [ ] Diseñar el vector de características versionado y el formato de muestras.
+- [ ] Implementar captura guiada de ejemplos estáticos.
+- [ ] Desarrollar clasificador local, rechazo y estabilización.
+- [ ] Probar reconocimiento con ejemplos que no se hayan usado para configurarlo.
+- [ ] Exponer diagnóstico de similitud y colisiones.
+
+**Criterio de salida:** registrar al menos tres gestos nuevos y reconocerlos sin editar el código fuente.
+
+### Fase 3 — Paquetes y persistencia
+- [ ] Implementar SQLite, almacenamiento local de archivos y migraciones.
+- [ ] Crear operaciones CRUD de paquetes, gestos, muestras y recursos.
+- [ ] Implementar carga y cambio del paquete activo.
+- [ ] Implementar exportación e importación validadas.
+
+**Criterio de salida:** dos paquetes asignan imágenes distintas a un mismo gesto y pueden intercambiarse sin detener la cámara virtual.
+
+### Fase 4 — Aplicación de escritorio
+- [ ] Construir panel principal, gestor de paquetes y editor.
+- [ ] Integrar registro visual y biblioteca multimedia.
+- [ ] Agregar ajustes, diagnóstico y bandeja.
+- [ ] Probar minimización, cambio de paquete y recuperación ante desconexión.
+
+**Criterio de salida del MVP:** un usuario puede instalar/configurar la aplicación, registrar un gesto, asociarle una imagen, seleccionar un paquete y utilizarlo en OBS en segundo plano sin modificar código.
+
+### Fase 5 — Estabilización y distribución
+- [ ] Validar rendimiento mientras se ejecuta un juego.
+- [ ] Añadir pruebas de sesiones prolongadas, recursos corruptos, importación y dispositivos ocupados.
+- [ ] Empaquetar la aplicación, documentar controlador de video y validar en un Windows limpio.
+- [ ] Preparar versiones y changelog.
+
+### Fase 6 — Funcionalidad avanzada
+- [ ] GIF y videos animados con reproducción independiente de la detección.
+- [ ] Registro de expresiones faciales y gestos dinámicos.
+- [ ] Atajos y automatización de paquetes.
+- [ ] Composiciones avanzadas y otras plataformas según demanda.
+
+## 12. Criterios de aceptación generales
+
+- La salida de OBS sigue funcionando al minimizar la interfaz durante una sesión de prueba.
+- Un gesto desconocido no activa automáticamente el recurso de un gesto registrado.
+- Cambiar de paquete conserva la sesión de salida y cambia las asociaciones de manera consistente.
+- Reiniciar la aplicación conserva paquetes, ejemplos, recursos y configuración.
+- Exportar e importar un paquete en otra instalación recupera sus asociaciones y ejemplos sin depender de rutas originales.
+- Al detener el motor o salir, otro programa puede abrir la webcam.
+- Si no hay webcam, controlador o recurso válido, la aplicación no se cierra abruptamente y ofrece un diagnóstico útil.
+- No se transmite información de la cámara a internet.
+- Las pruebas de rendimiento documentan hardware, configuración, carga y resultados reales; no se promete una tasa de FPS que no se haya medido.
+
+## 13. Directrices para Codex
+
+1. Leer este documento y examinar el repositorio real antes de editar.
+2. Empezar exclusivamente por la fase 0; no generar toda la arquitectura ni una UI completa en la primera tarea.
+3. Reportar incompatibilidades, dependencias, restricciones de licencia y decisiones pendientes antes de una refactorización extensa.
+4. Mantener un flujo ejecutable en cada fase, con commits pequeños y cambios reversibles.
+5. No reemplazar el detector de referencia por un clasificador complejo antes de establecer una línea base funcional.
+6. Separar lógica del dominio, adaptadores del sistema e interfaz. Evitar dependencias innecesarias y servicios remotos.
+7. Añadir pruebas para cada funcionalidad, incluyendo ejemplos negativos y cambio de paquetes.
+8. Documentar comandos de desarrollo para PowerShell, funcionamiento de los controladores y limitaciones conocidas.
+9. No publicar ni reutilizar fuera de los permisos aplicables el código o recursos del repositorio de origen.
+10. Actualizar el roadmap cuando se complete una fase o se tome una decisión técnica.
+
+## 14. Decisiones abiertas
+
+- Confirmar si el repositorio de referencia admite legalmente la reutilización y distribución prevista. Si no existe licencia o autorización suficiente, desarrollar una implementación independiente y usar recursos propios o autorizados.
+- Validar el backend de salida para Windows y el flujo real de OBS; no se han ejecutado pruebas en este documento.
+- Elegir definitivamente la tecnología de UI después de validar el motor. PySide6 es la recomendación inicial por simplicidad, no un compromiso irreversible.
+- Determinar si se necesita reconocimiento facial personalizado desde el MVP; se ha priorizado el registro estático de manos.
+- Medir la precisión y el consumo del clasificador antes de elegir hiperparámetros, cantidades de muestras y FPS definitivos.

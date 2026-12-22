@@ -1,108 +1,155 @@
-# Virtual Meow Cat Cam
+# Gesture Studio
 
-This project watches your webcam, recognizes a set of face and hand gestures, and overlays matching cat memes directly on the live frame. The processed frame is then sent through a virtual camera so you can use it in OBS, Zoom, Discord, or other apps that accept a webcam input.
+Aplicación de escritorio en desarrollo para Windows 10/11. Su objetivo es permitir que una persona registre sus propios gestos mediante una webcam, los asocie a contenido multimedia y publique el resultado como cámara virtual para OBS, incluso con la interfaz minimizada.
 
-The current main app is `obs_overlay.py`, which runs a live webcam pipeline and outputs to a virtual camera device. It also shows a debug HUD in the frame so you can tune gestures for your own lighting and camera setup.
+**Estado actual:** fase 0 — auditoría y validación del prototipo de referencia. El repositorio contiene el código heredado de Virtual Meow Cat Cam. El editor de gestos, la gestión de paquetes y la interfaz definitiva están pendientes.
 
-## What it does
+- [Plan técnico y roadmap](docs/GESTURE_STUDIO_PLAN.md)
+- [Instrucciones de desarrollo para agentes](AGENTS.md)
 
-- Detects hand landmarks and face pose from your webcam
-- Chooses a meme based on the current recognized gesture
-- Blends the meme into the live frame with a red border and padding
-- Sends the final image to a virtual camera for streaming or video calls
-- Supports a few expressive cat reactions such as muehehe, uwu, side-eye, spinning, and head gestures
+## Qué queremos construir
 
-## Supported gestures
+El MVP permitirá:
 
-The app checks gestures in a practical order, and the first matching result wins. The current detection logic includes:
+- Elegir una webcam e iniciar o detener el reconocimiento.
+- Registrar nuevos gestos estáticos de una o dos manos capturando ejemplos.
+- Asociar imágenes PNG, JPG o WebP a los gestos y configurar una imagen neutral.
+- Organizar los gestos en paquetes locales, importarlos, exportarlos y cambiar el paquete activo durante una sesión.
+- Publicar el contenido seleccionado mediante una cámara virtual, con una salida independiente de la vista previa de la webcam.
+- Mantener el motor activo desde la bandeja del sistema y funcionar localmente sin cuentas ni servicios de IA externos.
 
-| Gesture | Trigger |
-|---|---|
-| `muehehe` | Both hands up with index fingertips touching, thumbs tucked down |
-| `uwuCat` | Same base pose as above, but both thumbs are raised up |
-| `twoHandsOnHead` | Both hands near the face and above the top of the head |
-| `oneFingerUp` | One hand with index finger extended and the others curled |
-| `fist` | One hand in a fist/punch pose |
-| `shhh` | Index finger only, held near the mouth |
-| `handCoverFace` | Hand covering the face |
-| `handStretchedOut` | Open palm, stretched outward |
-| `sideEyeCat` | Head turned to the right past the yaw threshold |
-| `sideEyeCatFlip` | Head turned to the left past the yaw threshold |
-| `spinCat` | Fast motion / spin detection |
-| `default` | No strong gesture detected |
+La reproducción de GIF y videos, los gestos dinámicos y el registro de expresiones faciales se contemplan como evoluciones posteriores.
 
-Meme files live in the `memes/` folder. Some gestures randomly choose between multiple images.
+## Estado del código existente
 
-## Running it
+| Archivo o directorio | Función actual |
+| --- | --- |
+| `gesture_meme.py` | Prototipo Python. Captura webcam, extrae landmarks, aplica reglas y abre ventanas Camera y Meme con diagnóstico. |
+| `obs_overlay.py` | Prototipo de publicación mediante pyvirtualcam. Reutiliza `gesture_meme.py` y superpone el meme a la webcam. |
+| `models/` | Modelos locales MediaPipe de manos y rostro (`.task`). |
+| `memes/` | Imágenes y un video MOV usados por las reglas existentes. |
+| `requirements.txt` | Dependencias Python fijadas en el proyecto heredado, pendientes de validación. |
+| `index.html`, `app.js` | Prototipo web. Usa MediaPipe desde CDN y descarga modelos remotos. |
+| `Launch *.command` | Lanzadores de los dos prototipos para macOS. |
+| `androidVersion/` | Prototipo separado en Kotlin, CameraX y MediaPipe Tasks Vision. |
+| `docs/` | Plan de producto, arquitectura y criterios de aceptación. |
 
-### Easiest option on macOS
+### Flujo actual de escritorio
 
-Double-click the launcher script:
-
-- `Launch Virtual Cam.command`
-
-On first run, it creates a local `.venv`, installs dependencies, and starts the virtual camera app. After that, it launches much faster.
-
-> If macOS blocks it as an unidentified app, right-click the file, choose Open, and confirm the dialog. This is normal for downloaded scripts.
-
-### Manual setup
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python3 obs_overlay.py
+```mermaid
+flowchart LR
+    A[Webcam física] --> B[OpenCV]
+    B --> C[MediaPipe manos y rostro]
+    C --> D[GestureState: reglas geométricas]
+    B --> E[Flujo óptico]
+    E --> D
+    D --> F[Estabilización y selección de meme]
+    F --> G[Ventanas Camera y Meme]
+    F --> H[Composición webcam + meme]
+    H --> I[pyvirtualcam]
+    I --> J[OBS]
 ```
 
-This starts the webcam/gesture loop and publishes the processed frame to the virtual camera device created by `pyvirtualcam`.
+La rama de ventanas corresponde a `gesture_meme.py` y la de cámara virtual a `obs_overlay.py`. La estabilización y el manejo del bucle se implementan en ambos puntos de entrada. La publicación intenta trabajar a 30 FPS, mientras la captura utiliza la cámara de índice `0` y solicita 1280 × 720 en `obs_overlay.py`.
 
-### Using it in OBS or another app
+### Gestos de referencia
 
-1. Start the app.
-2. In OBS, add a Video Capture Device.
-3. Select the generated virtual camera from the list.
-4. Your cat meme overlay should appear as the webcam feed.
+| Identificador | Activación |
+| --- | --- |
+| `rockstar` | Pulgar y meñique extendidos (shaka). |
+| `default` | Estado neutral. |
+| `oneFingerUp` | Índice extendido. |
+| `fist` | Cuatro dedos recogidos (puño). |
+| `shhh` | Índice cerca de la boca. |
+| `muehehe` | Índices de ambas manos juntos. |
+| `uwuCat` | Índices juntos y ambos pulgares levantados. |
+| `handCoverFace` | Mano cerca de la cara. |
+| `twoHandsOnHead` | Ambas manos sobre la cabeza. |
+| `handStretchedOut` | Palma abierta. |
+| `sideEyeCat`, `sideEyeCatFlip` | Giro de cabeza hacia un lado u otro. |
+| `spinCat` | Movimiento horizontal sostenido, estimado por flujo óptico. |
 
-## Legacy files
+El detector utiliza ángulos, distancias relativas, umbrales y un orden de prioridad predefinido. Los gestos se estabilizan durante cinco fotogramas consecutivos y hay un retorno al estado neutral después de 600 ms. Las asociaciones se definen en el diccionario `GESTURE_MEMES`.
 
-The repository still contains earlier prototype files such as:
+## Desarrollo en Windows
 
-- `gesture_meme.py` — the original desktop gesture detector
-- `app.js` and `index.html` — browser-based prototype / experimentation files
+### Preparación del entorno
 
-Those are useful as references, but the active virtual-camera path is `obs_overlay.py`.
+Se requieren Windows 10/11, una webcam, Python y un controlador de cámara virtual compatible para la prueba con OBS. En la revisión local se encontraron Python 3.11 y 3.13 disponibles. La elección definitiva depende de comprobar que las versiones de las dependencias son compatibles entre sí y están disponibles para Windows.
 
-## Android implementation
+Desde PowerShell, en la raíz del repositorio, se puede comenzar con un entorno aislado de Python 3.11:
 
-The native Android implementation is under `androidVersion/`. It uses Kotlin, CameraX, and MediaPipe Tasks Vision, and packages the hand/face models plus the meme assets. The processed output is separated behind a `ProcessedFrameSink` so the in-app preview can later share the same frames with a device-specific virtual-camera adapter.
-
-The original `memes/spin cat.mov` is bundled unchanged as an Android asset. Its frame-by-frame playback still needs to be connected to the Android renderer; MOV codec/container support varies by device, so playback must be checked on the target phone rather than assuming MP4 support.
-
-System-wide camera publication is not available to a regular Android APK through the public SDK. It requires a target-device-specific Camera HAL/provider integration, a privileged/rooted module, or an Android-to-desktop bridge. The in-app processed preview is the reference fallback until that output path is selected.
-
-## Live debug HUD
-
-The camera feed includes a small overlay in the top-left corner with things like:
-
-```text
-gesture: sideEyeCat
-yaw: +18.4 deg  (side-eye thr +/-30.0)
-flow mag: 0.12  (thr 0.15)
-thumb rise: L +0.41 UP | R +0.02 --  (thr 0.30; both UP = uwu, else muehehe)
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
 ```
 
-This is useful for tuning thresholds in `gesture_meme.py` if the detection is too sensitive or not sensitive enough for your face, lighting, or hand position.
+Estos comandos son el punto de partida de la fase 0. La instalación del archivo heredado aún no se ha comprobado y puede requerir ajustar versiones. `requirements.txt` incluye `opencv-python` y `opencv-contrib-python`, que comparten el módulo `cv2`; habrá que elegir una sola distribución durante la validación.
 
-## Project layout
+### Probar la detección original
 
-```text
-gesture_meme.py   original desktop gesture detector
-obs_overlay.py    active virtual-camera overlay app
-Launch Virtual Cam.command   one-click launcher for macOS
-app.js            browser prototype
-index.html        browser UI shell
-memes/            meme images and videos
-models/           MediaPipe .task files
-requirements.txt  Python dependencies
-README.md         project overview
+Cuando estén instaladas las dependencias:
+
+```powershell
+.\.venv\Scripts\python.exe gesture_meme.py
 ```
+
+Se abren dos ventanas, Camera y Meme. La primera muestra los landmarks y el diagnóstico, y el programa genera `flow_debug_log.csv`. Pulsar `q` o `Esc` para salir.
+
+### Probar la salida hacia OBS
+
+1. Cerrar el detector anterior para liberar la webcam.
+2. Disponer de un controlador de cámara virtual compatible en Windows. Unity Capture es un candidato pendiente de validación para recibir la salida en OBS.
+3. Ejecutar desde PowerShell:
+
+   ```powershell
+   .\.venv\Scripts\python.exe obs_overlay.py
+   ```
+
+4. Identificar el dispositivo que imprime el programa y añadirlo en OBS como dispositivo de captura de video.
+5. Probar varios gestos y verificar que OBS recibe la composición.
+6. Detener con `Ctrl+C` y comprobar que la webcam queda disponible.
+
+El prototipo publica la imagen de la webcam con una superposición. El meme se dibuja mientras el estado facial sigue vigente. El objetivo del MVP es ofrecer además salida de solo contenido, seleccionable y configurable. Pyvirtualcam necesita un controlador compatible instalado en el sistema; la integración real con OBS está pendiente de prueba.
+
+### Comprobaciones estáticas
+
+```powershell
+python -c "import ast,pathlib; [ast.parse(p.read_text(encoding='utf-8')) for p in pathlib.Path('.').glob('*.py')]"
+Get-Content -Raw app.js | node --input-type=module --check
+```
+
+La revisión inicial comprobó la sintaxis de los dos scripts Python y del módulo JavaScript, la existencia de los dos modelos y la de todos los recursos referenciados por Python. No se ejecutaron modelos, webcam, cámara virtual ni OBS. Tampoco existe todavía una suite de pruebas automatizadas del proyecto.
+
+## Hallazgos de la auditoría inicial
+
+| Área | Situación y trabajo pendiente |
+| --- | --- |
+| Dependencias | Los módulos Python requeridos no estaban instalados en los intérpretes locales examinados. Validar las versiones y documentar un entorno reproducible. |
+| Reconocimiento | Las reglas están acopladas a los resultados de MediaPipe. Falta el registro de muestras, el clasificador personalizado y su rechazo de gestos desconocidos. |
+| Captura y salida | Cámara `0`, resolución y FPS definidos en código. Hay un bucle único de captura, detección, composición y publicación; revisar errores y liberación de recursos, incluido el arranque y la desconexión. |
+| Rendimiento | No hay medición de latencia, CPU, memoria ni FPS efectivos en Windows. |
+| Web | Descarga dependencias y modelos al iniciar y referencia `memes/crashout cat .jpg`, archivo ausente. Es una implementación distinta de las reglas Python. |
+| Android | Usa SDK 35 y Java 17 según Gradle. Su [registro de desarrollo](androidVersion/DEVELOPMENT_LOG.md) informa una compilación anterior exitosa y un fallo al conceder permiso de cámara. El código genera vista previa mediante `ProcessedFrameSink`; el cálculo de yaw actualmente se fija en cero. La salida virtual y el comportamiento en un dispositivo siguen pendientes. |
+| Higiene del repositorio | Hay archivos generados de Gradle, un APK y `androidVersion/local.properties` versionados. Deben revisarse en una tarea de mantenimiento específica. |
+| Licencia | No se encontró un archivo de licencia en la copia local. Queda pendiente comprobar los derechos de reutilización y distribución del código, modelos y recursos con sus titulares de derechos. |
+
+## Roadmap
+
+| Fase | Entregable |
+| --- | --- |
+| 0 — Auditoría y referencia (en curso) | Webcam → reconocimiento → cámara virtual → OBS probado en Windows. |
+| 1 — Motor modular | Proceso independiente de la UI con salida de solo contenido y apagado controlado. |
+| 2 — Reconocimiento personalizado | Registrar y reconocer al menos tres gestos nuevos con ejemplos. |
+| 3 — Paquetes | Persistencia local, cambio en caliente e importación/exportación. |
+| 4 — Aplicación de escritorio | Panel principal, editor, biblioteca y bandeja del sistema. |
+| 5 — Distribución | Pruebas de rendimiento, estabilidad e instalador para Windows. |
+| 6 — Evolución | GIF, videos, gestos dinámicos y faciales, automatización. |
+
+El stack previsto es Python, OpenCV, NumPy, MediaPipe Tasks, pyvirtualcam, PySide6, SQLite y pytest. Las decisiones sobre versiones y UI se validarán durante las fases correspondientes. Consultar el [plan técnico](docs/GESTURE_STUDIO_PLAN.md) para los criterios de aceptación y la arquitectura propuesta.
+
+## Procedencia
+
+Gesture Studio parte del repositorio [virtualmeowcatcam](https://github.com/burakozturk01/virtualmeowcatcam), fork de [meowmeowcatcam](https://github.com/catherpiee/meowmeowcatcam). Los nombres, modelos y recursos existentes conservan su procedencia. La revisión de autorizaciones de reutilización y distribución forma parte de la fase 0.
