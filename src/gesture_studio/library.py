@@ -7,6 +7,8 @@ Data model (``library.json`` in the user data directory):
   profiles   named sets of bindings gesture -> image. Inside one profile a
              gesture has at most one image; an image may be reused by any
              number of gestures and profiles (many-to-many overall).
+  samples    examples of the ``examples`` gestures (feature vectors, never
+             images); samples labelled ``default`` are negative/neutral poses
   activeProfileId   the profile the engine uses
 
 A gesture that has no binding in the active profile (or is disabled) shows
@@ -34,7 +36,8 @@ MEDIA_DIR = "media"
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 VIDEO_EXTENSIONS = {".mov", ".mp4", ".webm", ".avi", ".mkv"}
 MEDIA_EXTENSIONS = IMAGE_EXTENSIONS | VIDEO_EXTENSIONS
-DETECTOR_TYPES = ("rule",)  # "examples" arrives with custom gesture registration
+DETECTOR_TYPES = ("rule", "examples")
+HANDEDNESS = ("any", "left", "right")
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
@@ -54,7 +57,27 @@ def slugify(text: str) -> str:
 @dataclass
 class Detector:
     type: str = "rule"
-    rule: str | None = None
+    rule: str | None = None        # rule detectors
+    hands: int | None = None       # examples: 1 or 2
+    handedness: str | None = None  # examples, 1 hand: any | left | right
+    sensitivity: float | None = None  # examples: x auto threshold (higher = easier)
+
+    def to_dict(self) -> dict:
+        if self.type == "rule":
+            return {"type": "rule", "rule": self.rule}
+        return {"type": "examples", "hands": self.hands, "handedness": self.handedness,
+                "sensitivity": self.sensitivity}
+
+
+@dataclass
+class Sample:
+    id: str
+    gestureId: str            # an examples gesture, or "default" (negative)
+    featureVersion: int
+    hands: int
+    labels: list[str]         # MediaPipe handedness of each hand
+    vector: list[float]
+    capturedAt: str
 
 
 @dataclass
@@ -106,6 +129,7 @@ class Library:
     gestures: list[Gesture] = field(default_factory=list)
     images: list[ImageAsset] = field(default_factory=list)
     profiles: list[Profile] = field(default_factory=list)
+    samples: list[Sample] = field(default_factory=list)
 
     # ---- lookup --------------------------------------------------------------
     def gesture(self, gid: str) -> Gesture:
@@ -136,8 +160,14 @@ class Library:
         return refs
 
     # ---- (de)serialization -----------------------------------------------------
+    def samples_of(self, gid: str) -> list[Sample]:
+        return [s for s in self.samples if s.gestureId == gid]
+
     def to_dict(self) -> dict:
-        return asdict(self)
+        data = asdict(self)
+        for g, gd in zip(self.gestures, data["gestures"]):
+            gd["detector"] = g.detector.to_dict()
+        return data
 
     @classmethod
     def from_dict(cls, data: dict) -> "Library":
@@ -167,6 +197,7 @@ class Library:
                     )
                     for p in data.get("profiles", [])
                 ],
+                samples=[Sample(**s) for s in data.get("samples", [])],
             )
         except (KeyError, TypeError, AttributeError) as exc:
             raise LibraryError(f"Malformed library entry: {exc!r}") from exc
@@ -198,8 +229,17 @@ class Library:
 
         rules_used = {}
         for g in self.gestures:
-            if g.detector.type not in DETECTOR_TYPES:
+            det = g.detector
+            if det.type not in DETECTOR_TYPES:
                 p.append(f"gesture '{g.id}': detector type must be one of {', '.join(DETECTOR_TYPES)}")
+            elif det.type == "examples":
+                if det.hands not in (1, 2):
+                    p.append(f"gesture '{g.id}': hands must be 1 or 2")
+                if det.handedness not in HANDEDNESS or (det.hands == 2 and det.handedness != "any"):
+                    p.append(f"gesture '{g.id}': handedness must be any/left/right (any for two hands)")
+                if (isinstance(det.sensitivity, bool) or not isinstance(det.sensitivity, (int, float))
+                        or not 0.5 <= det.sensitivity <= 2):
+                    p.append(f"gesture '{g.id}': sensitivity must be a number between 0.5 and 2")
             elif g.detector.rule not in catalog.RULE_IDS:
                 p.append(f"gesture '{g.id}': unknown rule {g.detector.rule!r}")
             elif g.detector.rule in rules_used:
@@ -227,6 +267,29 @@ class Library:
                     p.append(f"profile '{prof.id}': gesture '{gid}' does not exist")
                 if iid not in image_ids:
                     p.append(f"profile '{prof.id}': image '{iid}' (for '{gid}') does not exist")
+
+        from .examples import expected_dim  # local import: examples imports numpy only
+        from .features import FEATURE_VERSION
+
+        examples = {g.id: g for g in self.gestures if g.detector.type == "examples"}
+        sample_ids = set()
+        for smp in self.samples:
+            if smp.id in sample_ids:
+                p.append(f"duplicate sample id '{smp.id}'")
+            sample_ids.add(smp.id)
+            if smp.gestureId != catalog.NEUTRAL_GESTURE and smp.gestureId not in examples:
+                p.append(f"sample '{smp.id}': gesture '{smp.gestureId}' is not an examples gesture")
+                continue
+            if smp.hands not in (1, 2):
+                p.append(f"sample '{smp.id}': hands must be 1 or 2")
+                continue
+            g = examples.get(smp.gestureId)
+            if g is not None and g.detector.hands != smp.hands:
+                p.append(f"sample '{smp.id}': has {smp.hands} hand(s), gesture '{g.id}' needs {g.detector.hands}")
+            if not isinstance(smp.vector, list) or (
+                smp.featureVersion == FEATURE_VERSION and len(smp.vector) != expected_dim(smp.hands)
+            ):
+                p.append(f"sample '{smp.id}': feature vector has the wrong size")
 
         if not self.profiles:
             p.append("at least one profile is required")
@@ -422,6 +485,73 @@ class LibraryService:
 
     def rename_gesture(self, gesture_id: str, name: str):
         self._mutate(lambda lib: setattr(lib.gesture(gesture_id), "name", name))
+
+    def create_gesture(self, gesture_id: str, name: str | None = None, hands: int = 1,
+                       handedness: str = "any", sensitivity: float = 1.0) -> Gesture:
+        """Create a gesture recognized by examples (record samples next)."""
+        def apply(lib: Library):
+            if any(g.id == gesture_id for g in lib.gestures):
+                raise LibraryError(f"Gesture '{gesture_id}' already exists")
+            g = Gesture(gesture_id, name or gesture_id,
+                        Detector("examples", hands=hands, handedness=handedness, sensitivity=float(sensitivity)))
+            lib.gestures.append(g)
+            return g
+
+        return self._mutate(apply)
+
+    def delete_gesture(self, gesture_id: str) -> list[str]:
+        """Delete an examples gesture with its samples and bindings. Rule
+        gestures are built in: disable them instead."""
+        def apply(lib: Library):
+            g = lib.gesture(gesture_id)
+            if g.detector.type == "rule":
+                raise LibraryError(f"'{gesture_id}' is a built-in rule gesture; disable it instead")
+            lib.gestures.remove(g)
+            lib.samples = [s for s in lib.samples if s.gestureId != gesture_id]
+            unbound = []
+            for p in lib.profiles:
+                if p.bindings.pop(gesture_id, None) is not None:
+                    unbound.append(p.id)
+            return unbound
+
+        return self._mutate(apply)
+
+    def set_sensitivity(self, gesture_id: str, sensitivity: float):
+        def apply(lib: Library):
+            g = lib.gesture(gesture_id)
+            if g.detector.type != "examples":
+                raise LibraryError(f"'{gesture_id}' is a rule gesture; sensitivity applies to example gestures")
+            g.detector.sensitivity = float(sensitivity)
+
+        self._mutate(apply)
+
+    def add_samples(self, gesture_id: str, samples: list[Sample]) -> int:
+        """Append samples (``gesture_id`` may be ``default`` for negatives).
+        Returns the gesture's total sample count."""
+        def apply(lib: Library):
+            if gesture_id != catalog.NEUTRAL_GESTURE:
+                g = lib.gesture(gesture_id)
+                if g.detector.type != "examples":
+                    raise LibraryError(f"'{gesture_id}' is a rule gesture; only example gestures take samples")
+            taken = {s.id for s in lib.samples}
+            for smp in samples:
+                smp.gestureId = gesture_id
+                smp.id = self._unique_id(smp.id, taken)
+                taken.add(smp.id)
+                lib.samples.append(smp)
+            return len(lib.samples_of(gesture_id))
+
+        return self._mutate(apply)
+
+    def clear_samples(self, gesture_id: str) -> int:
+        def apply(lib: Library):
+            if gesture_id != catalog.NEUTRAL_GESTURE:
+                lib.gesture(gesture_id)
+            before = len(lib.samples)
+            lib.samples = [s for s in lib.samples if s.gestureId != gesture_id]
+            return before - len(lib.samples)
+
+        return self._mutate(apply)
 
     # ---- profiles ----------------------------------------------------------------
     def create_profile(self, profile_id: str, name: str | None = None, copy_from: str | None = None) -> Profile:

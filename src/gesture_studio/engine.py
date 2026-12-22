@@ -25,6 +25,7 @@ from .capture import CameraWorker, CaptureError, open_camera
 from .catalog import NEUTRAL_GESTURE
 from .output import OutputError, PreviewWindowOutput, VideoOutput, create_output
 from .recognition import Recognizer
+from .examples import ExampleClassifier
 from .library import LibraryError, LibraryService, ResolvedProfile
 from .rendering import ContentCache, ContentError, Renderer
 from .settings import AppSettings
@@ -50,6 +51,10 @@ class EngineStatus:
     profile_id: str | None = None
     profile_name: str | None = None
     image_id: str | None = None
+    match_gesture: str | None = None     # closest example gesture
+    match_similarity: float = 0.0
+    match_reason: str | None = None
+    example_gestures: int = 0
     camera_index: int | None = None
     camera_size: tuple[int, int] | None = None
     camera_connected: bool = False
@@ -99,6 +104,7 @@ class Engine:
         self._swap_lock = threading.Lock()
         self._reload_lock = threading.Lock()
         self._library_mtime = None
+        self._classifier = ExampleClassifier.empty()
         self._output: VideoOutput | None = None
         self._recognition = None  # latest Recognition, read by the publisher
         self._detect_rate = _Rate()
@@ -126,6 +132,7 @@ class Engine:
             lib = self._library_service.load()
             self._library_mtime = self._library_service.mtime()
             self._profile = self._library_service.resolve(lib)
+            self._classifier = ExampleClassifier.from_library(lib)
             self._content = ContentCache(self._profile)
             log.info("Active profile: %s (%s)", self._profile.id, self._profile.name)
             log.info("Loading MediaPipe models...")
@@ -151,6 +158,7 @@ class Engine:
             s.output_backend = self._output.name
             s.output_device = self._output.device
             s.profile_id, s.profile_name = self._profile.id, self._profile.name
+            s.example_gestures = len(self._classifier.models)
             if s.camera_size != (settings.input.width, settings.input.height):
                 s.warnings.append(
                     f"Webcam delivers {s.camera_size[0]}x{s.camera_size[1]} instead of the requested "
@@ -214,6 +222,12 @@ class Engine:
         if self.running:
             self._reload_profile(force=True)
 
+    def last_recognition(self):
+        """Latest ``Recognition`` (gesture, match diagnostic and hand
+        observations), e.g. for live previews or recording samples from a
+        running session without opening the webcam twice."""
+        return self._recognition
+
     def request_stop(self) -> None:
         """Ask the session to stop without blocking (signal handlers, tray).
         Call ``stop()`` afterwards to wait for the release of the devices."""
@@ -245,6 +259,7 @@ class Engine:
         recognizer = Recognizer(
             self._tracker, cfg.stableFrames, cfg.neutralFallbackMs,
             resolve=lambda rule: self._profile.rule_to_gesture.get(rule),
+            classifier=lambda: self._classifier,
         )
         interval = 1.0 / cfg.fps
         seq = 0
@@ -266,6 +281,10 @@ class Engine:
             with self._lock:
                 self._status.gesture = result.gesture
                 self._status.raw_gesture = result.raw
+                m = result.match
+                self._status.match_gesture = m.best if m else None
+                self._status.match_similarity = m.similarity if m else 0.0
+                self._status.match_reason = m.reason if m else None
 
     def _publish_loop(self):
         out_cfg = self._settings.output
@@ -331,7 +350,16 @@ class Engine:
             return
         self._library_mtime = mtime
         try:
-            resolved = service.resolve(service.load(create=False))
+            lib = service.load(create=False)
+            resolved = service.resolve(lib)
+            classifier = ExampleClassifier.from_library(lib)
+            with self._lock:
+                self._status.library_error = None
+            if classifier.key != self._classifier.key:
+                self._classifier = classifier  # detection picks it up on the next frame
+                with self._lock:
+                    self._status.example_gestures = len(classifier.models)
+                log.info("Example gestures reloaded: %d", len(classifier.models))
             if not force and resolved == self._profile:
                 return
             content = ContentCache(resolved)

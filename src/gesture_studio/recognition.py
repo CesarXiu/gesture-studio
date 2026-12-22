@@ -1,5 +1,9 @@
-"""Recognition pipeline: optical flow + landmarks -> rules -> temporal
-stabilization. Produces the gesture that should drive the output."""
+"""Recognition pipeline: optical flow + landmarks -> rules and example
+classifier -> temporal stabilization. Produces the gesture that drives the
+output.
+
+Priority per frame: spinning (rule) > accepted example gesture > other
+rules > neutral."""
 
 from __future__ import annotations
 
@@ -8,6 +12,8 @@ from dataclasses import dataclass
 from typing import Callable
 
 from .catalog import NEUTRAL_GESTURE
+from .examples import ExampleClassifier, Match
+from .features import HandObservation, observe
 from .rules import FACE_STALE_MS, GestureState, frame_flow_signal
 from .tracking import MediaPipeTracker
 
@@ -51,6 +57,8 @@ class Recognition:
     gesture: str      # stabilized catalog gesture id (or NEUTRAL_GESTURE)
     changed: bool
     face_x: float | None  # normalized x of the mouth, if the face is fresh
+    match: Match | None = None                 # example classifier diagnostic
+    hands: list[HandObservation] | None = None  # for sample registration
 
 
 class Recognizer:
@@ -59,9 +67,11 @@ class Recognizer:
     on every frame, so the engine can swap it when the library changes."""
 
     def __init__(self, tracker: MediaPipeTracker, stable_frames: int, fallback_ms: int,
-                 resolve: Callable[[str], str | None] = lambda rule: rule):
+                 resolve: Callable[[str], str | None] = lambda rule: rule,
+                 classifier: Callable[[], ExampleClassifier] = ExampleClassifier.empty):
         self.tracker = tracker
         self.resolve = resolve
+        self.classifier = classifier
         self.state = GestureState()
         self.stabilizer = GestureStabilizer(stable_frames, fallback_ms)
         self._prev_gray = None
@@ -73,11 +83,22 @@ class Recognizer:
         hand_result, face_result = self.tracker.process(frame_bgr)
         self.state.update_face(face_result)
         raw = self.state.decide(hand_result)
-        gesture = NEUTRAL_GESTURE if raw == NEUTRAL_GESTURE else (self.resolve(raw) or NEUTRAL_GESTURE)
+        rule_gesture = NEUTRAL_GESTURE if raw == NEUTRAL_GESTURE else (self.resolve(raw) or NEUTRAL_GESTURE)
+
+        h, w = frame_bgr.shape[:2]
+        hands = observe(hand_result, w / h)
+        match = None
+        gesture = rule_gesture
+        if raw != "spinCat":
+            clf = self.classifier()
+            if clf:
+                match = clf.match(hands)
+                if match.accepted:
+                    gesture = match.gesture
         changed = self.stabilizer.update(gesture)
 
         face_x = None
         last = self.state.last_face
         if last is not None and time.time() * 1000 - last[4] < FACE_STALE_MS:
             face_x = float(last[0][0])
-        return Recognition(raw, self.stabilizer.current, changed, face_x)
+        return Recognition(raw, self.stabilizer.current, changed, face_x, match, hands)

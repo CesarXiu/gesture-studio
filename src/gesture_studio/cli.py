@@ -20,6 +20,7 @@ import signal
 import sys
 import time
 
+from .catalog import NEUTRAL_GESTURE
 from .library import LibraryError, LibraryService
 from .settings import AppSettings, SettingsError, SettingsService, parse_cli_value
 
@@ -131,23 +132,105 @@ def cmd_library(args) -> int:
 
 def cmd_gestures(args) -> int:
     service = _library(args)
-    if args.action == "list":
+    a = args.action
+    if a == "list":
         lib = service.load()
         active = lib.profile(lib.activeProfileId)
-        print(f"{'id':<18} {'enabled':<8} {'detector':<22} image in '{active.id}'  name")
+        print(f"{'id':<18} {'on':<4} {'detector':<26} {'samples':<8} image in '{active.id}'   name")
         for g in lib.gestures:
-            det = f"{g.detector.type}:{g.detector.rule}" if g.detector.type == "rule" else g.detector.type
-            print(f"{g.id:<18} {'yes' if g.enabled else 'no':<8} {det:<22} "
-                  f"{active.bindings.get(g.id, '(neutral)'):<{len(active.id) + 12}}  {g.name}")
+            if g.detector.type == "rule":
+                det, n = f"rule:{g.detector.rule}", "-"
+            else:
+                side = "" if g.detector.handedness == "any" else f" {g.detector.handedness}"
+                det = f"examples:{g.detector.hands}h{side} x{g.detector.sensitivity:g}"
+                n = str(len(lib.samples_of(g.id)))
+            print(f"{g.id:<18} {'yes' if g.enabled else 'no':<4} {det:<26} {n:<8} "
+                  f"{active.bindings.get(g.id, '(neutral)'):<22} {g.name}")
+        print(f"\nnegative samples: {len(lib.samples_of(NEUTRAL_GESTURE))}")
+        return 0
+    if a == "check":
+        return _gestures_check(service)
+    if a == "test":
+        from . import live
+
+        live.test(_load(args), service)
+        return 0
+    if a == "record-negative":
+        from . import live
+
+        live.record(_load(args), service, NEUTRAL_GESTURE, args.count or 20)
         return 0
     _need(args, "gesture")
-    if args.action in ("enable", "disable"):
-        service.set_gesture_enabled(args.gesture, args.action == "enable")
-        print(f"Gesture '{args.gesture}' {args.action}d")
-    elif args.action == "rename":
+    gid = args.gesture
+    if a == "create":
+        g = service.create_gesture(gid, args.name, hands=args.hands, handedness=args.handedness,
+                                   sensitivity=args.sensitivity or 1.0)
+        print(f"Gesture '{g.id}' created ({g.detector.hands} hand(s)). Next: studio.py gestures record {g.id}")
+    elif a == "record":
+        from . import live
+
+        live.record(_load(args), service, gid, args.count or 20)
+    elif a == "clear-samples":
+        n = service.clear_samples(gid)
+        print(f"Removed {n} samples of '{gid}'")
+    elif a == "delete":
+        unbound = service.delete_gesture(gid)
+        print(f"Gesture '{gid}' deleted" + (f"; unbound from profiles: {', '.join(unbound)}" if unbound else ""))
+    elif a in ("enable", "disable"):
+        service.set_gesture_enabled(gid, a == "enable")
+        print(f"Gesture '{gid}' {a}d")
+    elif a == "rename":
         _need(args, "name")
-        service.rename_gesture(args.gesture, args.name)
-        print(f"Gesture '{args.gesture}' renamed to '{args.name}'")
+        service.rename_gesture(gid, args.name)
+        print(f"Gesture '{gid}' renamed to '{args.name}'")
+    elif a == "sensitivity":
+        if args.sensitivity is None:
+            raise LibraryError("Missing --sensitivity VALUE (0.5-2, default 1; higher accepts more)")
+        service.set_sensitivity(gid, args.sensitivity)
+        print(f"Gesture '{gid}' sensitivity = {args.sensitivity:g}")
+    return 0
+
+
+def _gestures_check(service) -> int:
+    """Sample counts, automatic thresholds, leave-one-out evaluation (each
+    sample classified by a model that did not see it) and collisions."""
+    from .examples import MIN_SAMPLES, ExampleClassifier
+    from .features import FEATURE_VERSION
+
+    lib = service.load()
+    clf = ExampleClassifier.from_library(lib)
+    examples = [g for g in lib.gestures if g.detector.type == "examples"]
+    if not examples:
+        print("No example gestures yet. Create one with: studio.py gestures create ID NAME --hands 1")
+        return 0
+    outdated = [s for s in lib.samples if s.featureVersion != FEATURE_VERSION]
+    loo = clf.leave_one_out()
+    models = {m.id: m for m in clf.models}
+    print(f"{'gesture':<18} {'samples':<8} {'threshold':<10} {'leave-one-out (ok/wrong/rejected)':<34} notes")
+    for g in examples:
+        n = len(lib.samples_of(g.id))
+        m = models.get(g.id)
+        notes = []
+        if not g.enabled:
+            notes.append("disabled")
+        if n < MIN_SAMPLES:
+            notes.append(f"record at least {MIN_SAMPLES} samples")
+        if g.id not in lib.profile(lib.activeProfileId).bindings:
+            notes.append("no image in the active profile")
+        thr = f"{m.limit:.3f}" if m else "-"
+        ok, wrong, rej = loo.get(g.id, (0, 0, 0))
+        res = f"{ok}/{wrong}/{rej}" if m else "-"
+        print(f"{g.id:<18} {n:<8} {thr:<10} {res:<34} {'; '.join(notes)}")
+    print(f"\nnegative samples: {len(lib.samples_of(NEUTRAL_GESTURE))}")
+    if outdated:
+        print(f"{len(outdated)} samples use an old feature version and are ignored; record them again.")
+    collisions = clf.collisions()
+    for a, b, frac in collisions:
+        print(f"similar: {frac:.0%} of the samples of '{a}' are within the limit of '{b}'. "
+              f"If '{a}' activates '{b}' by mistake, record both more distinctly or lower the sensitivity "
+              f"of '{b}'.")
+    if not collisions and clf.models:
+        print("No similar gestures.")
     return 0
 
 
@@ -277,6 +360,7 @@ def cmd_run(args) -> int:
         f"mode {o.mode}\n"
         f"  detect : up to {settings.detection.fps} fps\n"
         f"  profile: {status.profile_id} ({status.profile_name})  [{library.path}]\n"
+        f"  custom : {status.example_gestures} example gesture(s)\n"
         f"Press Ctrl+C to stop."
     )
     for w in status.warnings:
@@ -293,6 +377,8 @@ def cmd_run(args) -> int:
                 extra = f"  [{st.camera_error}]" if st.camera_error else ""
                 if st.library_error:
                     extra += f"  [{st.library_error}]"
+                if st.example_gestures and st.match_gesture:
+                    extra += f"  closest={st.match_gesture} {st.match_similarity:.0%} ({st.match_reason})"
                 print(
                     f"[{st.state}] profile={st.profile_id} gesture={st.gesture:<16} image={st.image_id or '-':<20} "
                     f"capture={st.capture_fps:4.1f} detect={st.detection_fps:4.1f} output={st.output_fps:4.1f} fps"
@@ -338,10 +424,24 @@ def build_parser() -> argparse.ArgumentParser:
     lb.add_argument("--force", action="store_true", help="init: recreate from the built-in catalog")
     lb.set_defaults(func=cmd_library)
 
-    g = sub.add_parser("gestures", help="gesture catalog")
-    g.add_argument("action", choices=("list", "enable", "disable", "rename"))
+    g = sub.add_parser(
+        "gestures", help="gesture catalog and example-based gestures",
+        description=(
+            "list | create ID [NAME] [--hands 1|2] [--handedness any|left|right] | record ID [--count N] | "
+            "record-negative [--count N] | clear-samples ID | check | test | sensitivity ID --sensitivity X | "
+            "enable ID | disable ID | rename ID NAME | delete ID"
+        ),
+    )
+    g.add_argument("action", choices=(
+        "list", "create", "record", "record-negative", "clear-samples", "check", "test",
+        "sensitivity", "enable", "disable", "rename", "delete",
+    ))
     g.add_argument("gesture", nargs="?")
     g.add_argument("name", nargs="?")
+    g.add_argument("--hands", type=int, choices=(1, 2), default=1)
+    g.add_argument("--handedness", choices=("any", "left", "right"), default="any")
+    g.add_argument("--sensitivity", type=float)
+    g.add_argument("--count", type=int, help="samples to record (default 20)")
     g.set_defaults(func=cmd_gestures)
 
     im = sub.add_parser("images", help="image library",
@@ -381,6 +481,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
+    from .capture import CaptureError
+
     args = build_parser().parse_args(argv)
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
@@ -389,6 +491,6 @@ def main(argv=None) -> int:
     )
     try:
         return args.func(args)
-    except (SettingsError, LibraryError) as exc:
+    except (SettingsError, LibraryError, CaptureError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
