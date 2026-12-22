@@ -107,6 +107,7 @@ class Engine:
         self._classifier = ExampleClassifier.empty()
         self._output: VideoOutput | None = None
         self._recognition = None  # latest Recognition, read by the publisher
+        self._last_output = None  # latest frame sent to the output (previews)
         self._detect_rate = _Rate()
         self._output_rate = _Rate()
         self._capture_rate = _Rate()
@@ -222,6 +223,16 @@ class Engine:
         if self.running:
             self._reload_profile(force=True)
 
+    def latest_camera_frame(self):
+        """Most recent (mirrored) webcam frame, or None. For previews; do
+        not modify the returned array."""
+        cam = self._camera
+        return cam.latest()[0] if cam is not None else None
+
+    def latest_output_frame(self):
+        """Most recent frame published to the virtual camera, or None."""
+        return self._last_output if self.running else None
+
     def last_recognition(self):
         """Latest ``Recognition`` (gesture, match diagnostic and hand
         observations), e.g. for live previews or recording samples from a
@@ -316,6 +327,7 @@ class Engine:
             webcam = self._camera.latest()[0] if overlay else None
             frame = renderer.render(webcam, rec.face_x if rec else None)
             self._output.send(frame)
+            self._last_output = frame
             self._output_rate.count += 1
             if isinstance(self._output, PreviewWindowOutput) and self._output.closed_by_user:
                 log.info("Preview window closed; stopping")

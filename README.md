@@ -2,7 +2,25 @@
 
 Aplicación de escritorio en desarrollo para Windows 10/11. Su objetivo es permitir que una persona registre sus propios gestos mediante una webcam, los asocie a contenido multimedia y publique el resultado como cámara virtual para OBS, incluso con la interfaz minimizada.
 
-**Estado actual:** fase 1 completada y verificada por el usuario en OBS. El motor modular `src/gesture_studio/` funciona sin ventanas, publica solo el contenido del gesto (o webcam + contenido) en OBS Virtual Camera, se configura mediante JSON y una herramienta de consola (`studio.py`) y libera la webcam al detenerse. Las pruebas unitarias se aplazaron por decisión del usuario. La siguiente fase es el reconocimiento personalizado por ejemplos.
+**Estado actual:** fase 4 implementada: aplicación de escritorio (`studio_app.py`) con panel, gestos propios por ejemplos, imágenes, perfiles, ajustes y bandeja del sistema sobre el motor modular `src/gesture_studio/`. La fase 3 (exportar/importar y migraciones) se aplazó por decisión del usuario. Las pruebas unitarias también están aplazadas. Pendiente: la prueba del usuario con la interfaz y sus propios gestos.
+
+## Abrir la aplicación
+
+```powershell
+.\.venv\Scripts\pythonw.exe studio_app.py          # sin ventana de consola
+.\.venv\Scripts\python.exe studio_app.py           # con consola (muestra el registro)
+```
+
+1. **Ajustes → Buscar cámaras**: elige la webcam que muestra tu imagen y pulsa **Guardar**.
+2. **Panel → Iniciar**. En OBS añade un «Dispositivo de captura de vídeo» con **OBS Virtual Camera** (sin pulsar «Iniciar cámara virtual» en OBS).
+3. **Gestos → + Nuevo gesto**: nombre, una o dos manos, captura guiada de 20 ejemplos, prueba en vivo y elección de imagen.
+4. **Perfiles**: qué imagen muestra cada gesto en cada perfil y la imagen neutral. El perfil activo se cambia desde el Panel o desde el icono de la bandeja sin cortar OBS.
+
+Cerrar la ventana la deja funcionando en la bandeja (configurable). **Salir** en el menú de la bandeja detiene el motor y libera la webcam. Solo puede haber una instancia abierta: abrirla de nuevo trae la ventana existente al frente. Opciones en Ajustes → Aplicación: abrir minimizado, iniciar el motor al abrir e iniciar con Windows (entrada en `HKCU\...\Run`). El registro de eventos se guarda en `%LOCALAPPDATA%\GestureStudio\gesture-studio.log`. `--minimized`, `--config` y `--data-dir` funcionan como en la consola.
+
+El icono (león con melena morada) se dibuja por código en `ui/common.py`; la versión en archivo para accesos directos e instalador está en `assets/gesture-studio.ico` y se regenera con `.\.venv\Scripts\python.exe tools\export_icon.py`.
+
+La consola `studio.py` sigue disponible y usa los mismos archivos; no ejecutes `studio.py run` y la aplicación con el motor iniciado a la vez (compiten por la webcam).
 
 - [Plan técnico y roadmap](docs/GESTURE_STUDIO_PLAN.md)
 - [Instrucciones de desarrollo para agentes](AGENTS.md)
@@ -88,7 +106,7 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-La instalación de `requirements.txt` se completó en Windows con MediaPipe 1.0.0, NumPy 2.5.1, OpenCV contrib 5.0.0.93, pyvirtualcam 0.15.0 y Pillow 12.3.0. Se conservó `opencv-contrib-python` como única distribución que proporciona `cv2`. `pip check` no reportó incompatibilidades.
+La instalación de `requirements.txt` se completó en Windows con MediaPipe 1.0.0, NumPy 2.5.1, OpenCV contrib 5.0.0.93, pyvirtualcam 0.15.0, Pillow 12.3.0 y PySide6-Essentials 6.12.1 (interfaz). Se conservó `opencv-contrib-python` como única distribución que proporciona `cv2`. `pip check` no reportó incompatibilidades.
 
 ### Motor sin interfaz (fase 1)
 
@@ -224,8 +242,8 @@ La revisión inicial comprobó la sintaxis de los dos scripts Python y del módu
 | 0 — Auditoría y referencia (completada) | Webcam → reconocimiento → cámara virtual → OBS probado en Windows. |
 | 1 — Motor modular (implementada) | Proceso independiente de la UI con salida de solo contenido y apagado controlado. |
 | 2 — Perfiles y reconocimiento personalizado (implementada) | Perfiles gesto → imagen y gestos nuevos registrados por ejemplos. Verificación del usuario con su webcam pendiente (prevista con la interfaz). |
-| 3 — Persistencia e intercambio | Migraciones e importación/exportación de perfiles. |
-| 4 — Aplicación de escritorio | Panel principal, editor, biblioteca y bandeja del sistema. |
+| 3 — Persistencia e intercambio (aplazada) | Migraciones e importación/exportación de perfiles. |
+| 4 — Aplicación de escritorio (implementada) | Panel principal, editor de gestos, biblioteca, perfiles, ajustes y bandeja del sistema. |
 | 5 — Distribución | Pruebas de rendimiento, estabilidad e instalador para Windows. |
 | 6 — Evolución | GIF, videos, gestos dinámicos y faciales, automatización. |
 

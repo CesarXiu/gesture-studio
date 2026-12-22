@@ -67,11 +67,25 @@ class DetectionSettings:
 
 
 @dataclass
+class AppPreferences:
+    """Desktop application behaviour (ignored by the console engine)."""
+
+    startMinimized: bool = False        # open hidden in the tray
+    startEngineOnLaunch: bool = False   # start the session when the app opens
+    closeToTray: bool = True            # closing the window keeps the engine running
+    launchAtLogin: bool = False         # start with Windows (current user)
+
+
+SECTIONS = ("input", "output", "detection", "app")
+
+
+@dataclass
 class AppSettings:
     schemaVersion: int = SCHEMA_VERSION
     input: InputSettings = field(default_factory=InputSettings)
     output: OutputSettings = field(default_factory=OutputSettings)
     detection: DetectionSettings = field(default_factory=DetectionSettings)
+    app: AppPreferences = field(default_factory=AppPreferences)
 
     # ---- (de)serialization -------------------------------------------------
     def to_dict(self) -> dict:
@@ -84,7 +98,8 @@ class AppSettings:
         if not isinstance(data, dict):
             raise SettingsError("Settings root must be a JSON object")
         problems: list[str] = []
-        sections = {"input": InputSettings, "output": OutputSettings, "detection": DetectionSettings}
+        sections = {"input": InputSettings, "output": OutputSettings, "detection": DetectionSettings,
+                    "app": AppPreferences}
 
         for key in data:
             if key != "schemaVersion" and key not in sections:
@@ -107,6 +122,7 @@ class AppSettings:
             input=built["input"],
             output=built["output"],
             detection=built["detection"],
+            app=built["app"],
         )
         problems.extend(settings.problems())
         if problems:
@@ -157,6 +173,10 @@ class AppSettings:
         check_int("detection.fps", d.fps, 1, 120)
         check_int("detection.stableFrames", d.stableFrames, 1, 120)
         check_int("detection.neutralFallbackMs", d.neutralFallbackMs, 0, 60000)
+
+        for key in ("startMinimized", "startEngineOnLaunch", "closeToTray", "launchAtLogin"):
+            if not isinstance(getattr(self.app, key), bool):
+                p.append(f"app.{key} must be true or false")
         return p
 
     def validate(self) -> "AppSettings":
@@ -170,7 +190,7 @@ class AppSettings:
         """Return a validated copy with ``section.key`` set to ``value``."""
         data = copy.deepcopy(self.to_dict())
         parts = dotted_key.split(".")
-        if len(parts) != 2 or parts[0] not in ("input", "output", "detection"):
+        if len(parts) != 2 or parts[0] not in SECTIONS:
             raise SettingsError(f"Unknown setting '{dotted_key}' (use section.key, e.g. input.deviceIndex)")
         section, key = parts
         if key not in data[section]:

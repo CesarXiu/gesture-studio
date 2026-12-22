@@ -381,19 +381,27 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 - Hardware: tipos de resultado reales de MediaPipe compatibles; sesión de 8 s con webcam índice 1 y OBS Virtual Camera con gestos por ejemplos cargados a 30 FPS de captura, detección y salida.
 - Pendiente: registrar y probar gestos reales con la webcam del usuario (aplazado por el usuario hasta tener la interfaz), recalibrar umbrales con datos reales y pruebas automatizadas.
 
-### Fase 3 — Persistencia, importación y exportación
+### Fase 3 — Persistencia, importación y exportación (aplazada)
+
+**Decisión (2026-12-22):** el usuario aplaza esta fase y prioriza la aplicación de escritorio. La fase 4 no depende de ella; exportar/importar se añadirá después como acciones de la página Perfiles.
+
 - [ ] Migraciones del esquema de `library.json` (o paso a SQLite si el volumen de muestras lo requiere).
 - [x] Operaciones CRUD de perfiles, gestos (activar/renombrar) e imágenes (adelantado en la fase 2).
 - [x] Carga y cambio del perfil activo (adelantado en la fase 2).
 - [ ] Exportación e importación validadas de perfiles con sus gestos, muestras e imágenes (`.gesturepack`).
 
-### Fase 4 — Aplicación de escritorio
-- [ ] Construir panel principal, gestor de paquetes y editor.
-- [ ] Integrar registro visual y biblioteca multimedia.
-- [ ] Agregar ajustes, diagnóstico y bandeja utilizando el servicio y los contratos de configuración implementados en la Fase 1.
-- [ ] Probar minimización, cambio de paquete y recuperación ante desconexión.
+### Fase 4 — Aplicación de escritorio (implementada)
 
-**Criterio de salida del MVP:** un usuario puede instalar/configurar la aplicación, registrar un gesto, asociarle una imagen, seleccionar un paquete y utilizarlo en OBS en segundo plano sin modificar código.
+**Decisión (2026-12-22):** UI en PySide6 (`PySide6-Essentials` 6.12.1) en el mismo proceso que el motor. `ui/controller.py` es el único dueño del `Engine`; arranque/parada en hilos de trabajo; las páginas usan `LibraryService`, `SettingsService`, `SampleRecorder` y `ExampleClassifier` sin duplicar validaciones. La captura de ejemplos usa los fotogramas de la sesión (`Engine.last_recognition`, `latest_camera_frame`), así que la webcam se abre una sola vez.
+
+- [x] Construir panel principal (vistas previas de webcam y salida a ~15 fps solo con la página visible, iniciar/detener, perfil activo, gesto, similitud, FPS y errores), gestor de perfiles y editor de gestos.
+- [x] Integrar registro visual (asistente: datos → captura guiada → prueba en vivo e imagen; regrabar, ejemplos negativos, sensibilidad, diagnóstico) y biblioteca multimedia (miniaturas, añadir, renombrar, eliminar con referencias).
+- [x] Agregar ajustes (búsqueda de cámaras con miniatura, entrada, salida, detección, preferencias `app` de `AppSettings`), diagnóstico y bandeja (estado por color, iniciar/detener, cambiar perfil, abrir, salir liberando la webcam; cerrar oculta en la bandeja; instancia única; inicio con Windows).
+- [ ] Probar minimización, cambio de perfil y recuperación ante desconexión con el usuario en su equipo.
+
+**Resultados (2026-12-22):** con Qt sin pantalla y dispositivos simulados se recorrieron todas las páginas, el asistente creó un gesto con 20 ejemplos en ~15 s, lo reconoció en la prueba en vivo y lo asignó a una imagen; el motor lo aplicó en caliente; cambio de perfil desde el menú de la bandeja. En Windows: arranque minimizado en la bandeja e instancia única (la segunda termina y muestra la primera). Con hardware: la UI con webcam índice 1 y OBS Virtual Camera mostró ambas vistas previas a ~30 fps de captura/salida y liberó la webcam al detener. Pendiente: prueba del usuario, prueba con OBS minimizado durante un juego y empaquetado (fase 5).
+
+**Criterio de salida del MVP:** un usuario puede instalar/configurar la aplicación, registrar un gesto, asociarle una imagen, seleccionar un perfil y utilizarlo en OBS en segundo plano sin modificar código.
 
 ### Fase 5 — Estabilización y distribución
 - [ ] Validar rendimiento mientras se ejecuta un juego.

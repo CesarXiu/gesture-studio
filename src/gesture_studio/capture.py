@@ -7,7 +7,7 @@ import logging
 import sys
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cv2
 import numpy as np
@@ -63,6 +63,7 @@ class DeviceInfo:
     fps: float = 0.0
     frame_ok: bool = False
     black: bool = False
+    preview: np.ndarray | None = field(default=None, repr=False)  # last probed frame
 
     def describe(self) -> str:
         if not self.opened:
@@ -108,6 +109,7 @@ def probe_devices(cfg: InputSettings, max_index: int = 5, stop_after_missing: in
         if frame is not None:
             info.frame_ok = True
             info.black = float(np.mean(frame)) < 3.0
+            info.preview = frame
         found.append(info)
     return found
 

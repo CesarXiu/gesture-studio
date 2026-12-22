@@ -3,3 +3,4 @@ numpy==2.5.1
 opencv-contrib-python==5.0.0.93
 pyvirtualcam==0.15.0
 pillow==12.3.0
+PySide6-Essentials==6.12.1
