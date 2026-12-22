@@ -138,6 +138,25 @@ Hay un catálogo global de gestos, una biblioteca global de imágenes y perfiles
 
 Otras operaciones: `profiles list|rename|delete`, `images remove ID [--force]`, `images rename`, `gestures enable|disable|rename`, `library path|show|init --force` (recrea la biblioteca inicial). `--data-dir RUTA` usa otra carpeta de datos.
 
+### Gestos personalizados por ejemplos
+
+Un gesto nuevo se crea sin programar: se registra con ejemplos de la webcam y entra en el mismo catálogo que los gestos de reglas. Las órdenes que abren ventana usan la webcam, así que `studio.py run` no debe estar en marcha a la vez.
+
+```powershell
+.\.venv\Scripts\python.exe studio.py gestures create victoria "Victoria" --hands 1     # --hands 2 para gestos de dos manos
+.\.venv\Scripts\python.exe studio.py gestures record victoria                          # ventana de captura guiada (20 ejemplos)
+.\.venv\Scripts\python.exe studio.py gestures record-negative                          # opcional: poses que NO deben activar nada
+.\.venv\Scripts\python.exe studio.py gestures check                                    # muestras, umbrales, validación y gestos parecidos
+.\.venv\Scripts\python.exe studio.py gestures test                                     # ventana con el gesto reconocido y su similitud
+.\.venv\Scripts\python.exe studio.py profiles bind original victoria cat               # asignarle una imagen
+```
+
+- **Captura guiada:** tras una cuenta atrás, captura automáticamente cuando la pose está quieta un momento y es distinta de las anteriores; pide mover un poco la mano entre capturas para cubrir variaciones. `ESPACIO` pausa, `ENTER` guarda antes de llegar al objetivo, `ESC` cancela sin guardar.
+- **Qué se guarda:** solo un vector de características derivado de los landmarks (versión 1), nunca imágenes. Posiciones relativas a la muñeca, normalizadas por el tamaño de la palma y por la rotación en el plano; ángulos de los dedos; orientación con menor peso; para dos manos, también su posición relativa. La mano izquierda se refleja, así que un gesto de una mano funciona con cualquiera; `--handedness left|right` exige una mano concreta.
+- **Reconocimiento:** vecinos más cercanos con un umbral automático por gesto, calculado a partir de la variación de sus propias muestras. Un gesto solo se activa si es suficientemente parecido, si está más cerca que los ejemplos negativos y si no es ambiguo con otro gesto; si no, decide la regla correspondiente o se muestra la imagen neutral. Prioridad: girar en la silla > gesto por ejemplos > otras reglas. La similitud mostrada es una puntuación (50 % = límite de aceptación), no una probabilidad.
+- **Ajustes:** `gestures sensitivity ID --sensitivity 1.2` (0,5–2; mayor = acepta más). `gestures clear-samples ID` borra las muestras para volver a grabarlas sin perder la imagen asignada. `gestures delete ID` elimina un gesto por ejemplos con sus muestras y asociaciones (los de reglas solo se desactivan).
+- Con `studio.py run` en marcha, los gestos y muestras nuevos se aplican en ~1 s. La línea de estado (`--stats 5`) muestra el gesto por ejemplos más cercano, su similitud y el motivo de aceptación o rechazo.
+
 Con `studio.py run` en marcha, cualquier cambio guardado desde otra consola (`profiles use`, `bind`, desactivar un gesto…) se aplica en ~1 s sin reiniciar la webcam ni la cámara virtual. Si el cambio es inválido (por ejemplo, falta un archivo), se ignora y se mantiene el perfil anterior. Un gesto desactivado o sin imagen en el perfil activo muestra la imagen neutral.
 
 ### Probar la detección original
@@ -204,7 +223,7 @@ La revisión inicial comprobó la sintaxis de los dos scripts Python y del módu
 | --- | --- |
 | 0 — Auditoría y referencia (completada) | Webcam → reconocimiento → cámara virtual → OBS probado en Windows. |
 | 1 — Motor modular (implementada) | Proceso independiente de la UI con salida de solo contenido y apagado controlado. |
-| 2 — Perfiles y reconocimiento personalizado (en curso) | Perfiles gesto → imagen implementados. Falta registrar y reconocer al menos tres gestos nuevos con ejemplos. |
+| 2 — Perfiles y reconocimiento personalizado (implementada) | Perfiles gesto → imagen y gestos nuevos registrados por ejemplos. Verificación del usuario con su webcam pendiente (prevista con la interfaz). |
 | 3 — Persistencia e intercambio | Migraciones e importación/exportación de perfiles. |
 | 4 — Aplicación de escritorio | Panel principal, editor, biblioteca y bandeja del sistema. |
 | 5 — Distribución | Pruebas de rendimiento, estabilidad e instalador para Windows. |

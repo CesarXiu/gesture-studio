@@ -363,16 +363,23 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 
 **Resultados (2026-12-21):** verificado con hardware una sesión de 10 s con webcam índice 1 y `OBS Virtual Camera` en `content_only`: captura, detección y publicación a 30 FPS, parada en 0,6 s y webcam reabrible después. Con dispositivos simulados se verificaron ambos modos de salida, la reconexión tras perder la webcam y la liberación de recursos. El usuario confirmó en OBS, con `studio.py run --camera 1`, que el contenido cambia según el gesto: criterio de salida cumplido. Pendiente: sesiones prolongadas y pruebas automatizadas.
 
-### Fase 2 — Perfiles y reconocimiento personalizado (en curso)
+### Fase 2 — Perfiles y reconocimiento personalizado (implementada)
 - [x] Catálogo global de gestos, biblioteca de imágenes y perfiles gesto → imagen (sección 6), con el contenido del prototipo como catálogo y perfil iniciales.
 - [x] Cambio del perfil activo en caliente sin reiniciar la cámara virtual; consola `studio.py library|gestures|images|profiles` y `run --profile`.
-- [ ] Diseñar el vector de características versionado y el formato de muestras.
-- [ ] Implementar captura guiada de ejemplos estáticos.
-- [ ] Desarrollar clasificador local, rechazo y estabilización.
-- [ ] Probar reconocimiento con ejemplos que no se hayan usado para configurarlo.
-- [ ] Exponer diagnóstico de similitud y colisiones.
+- [x] Diseñar el vector de características versionado y el formato de muestras (`features.py`, versión 1; muestras en `library.json`, ejemplos negativos con `gestureId` `default`).
+- [x] Implementar captura guiada de ejemplos estáticos (`registration.SampleRecorder`, reutilizable por la UI; ventana `gestures record`).
+- [x] Desarrollar clasificador local, rechazo y estabilización (`examples.ExampleClassifier`: k-NN, umbral automático por gesto, ejemplos negativos, margen contra ambigüedad; estabilizador existente).
+- [x] Probar reconocimiento con ejemplos que no se hayan usado para configurarlo (`gestures check` con validación dejando una muestra fuera; evaluación sintética, ver resultados).
+- [x] Exponer diagnóstico de similitud y colisiones (`gestures check`, `gestures test`, línea de estado de `run`, `EngineStatus.match_*`).
 
 **Criterio de salida:** registrar al menos tres gestos nuevos, asignarles imágenes en un perfil y reconocerlos sin editar el código fuente. Verificado con dispositivos simulados: dos perfiles asignan imágenes distintas a un mismo gesto y se intercambian sin detener la salida.
+
+**Resultados (2026-12-21), simulados salvo indicación:**
+- Ajuste con un modelo cinemático de mano sintético (variación de articulaciones, giro, inclinación, escala, posición y ruido) con 3 gestos registrados (20 muestras) y 9 poses: con poses nuevas no usadas en el registro, 99,6 % reconocidas y 1,3 % de falsas activaciones con poses no registradas, sin ejemplos negativos; con la mano contraria, mismo resultado. Gestos de dos manos reconocidos al 100 % y rechazados con manos separadas u otra forma. `handedness=right` rechaza la mano izquierda.
+- Constantes elegidas por esa evaluación: factor de umbral 1,75 sobre el percentil 90 de la dispersión interna, peso de orientación 1,0, margen 1,15. Deben revisarse con datos reales.
+- Flujo completo con tracker simulado: `gestures create/record/record-negative/check`, asignación en un perfil, reconocimiento en el motor, rechazo de poses desconocidas (decide la regla), gesto nuevo aplicado en caliente y desactivación.
+- Hardware: tipos de resultado reales de MediaPipe compatibles; sesión de 8 s con webcam índice 1 y OBS Virtual Camera con gestos por ejemplos cargados a 30 FPS de captura, detección y salida.
+- Pendiente: registrar y probar gestos reales con la webcam del usuario (aplazado por el usuario hasta tener la interfaz), recalibrar umbrales con datos reales y pruebas automatizadas.
 
 ### Fase 3 — Persistencia, importación y exportación
 - [ ] Migraciones del esquema de `library.json` (o paso a SQLite si el volumen de muestras lo requiere).
