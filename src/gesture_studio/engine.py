@@ -6,9 +6,12 @@ Threads per session:
   detect    runs MediaPipe + rules + stabilization at ``detection.fps``
   publish   renders and sends frames at ``output.fps``, repeating the last
             content when detection is slower or the webcam is lost
+  profile   watches ``library.json`` and hot-swaps the active profile
+            (gesture -> image bindings) without restarting the outputs
 
 ``Engine`` is the contract the console tool uses today and the desktop UI /
-tray will use later: ``start(settings)``, ``stop()``, ``status()``.
+tray will use later: ``start(settings, library)``, ``switch_profile(id)``,
+``stop()``, ``status()``.
 """
 
 from __future__ import annotations
@@ -22,7 +25,8 @@ from .capture import CameraWorker, CaptureError, open_camera
 from .catalog import NEUTRAL_GESTURE
 from .output import OutputError, PreviewWindowOutput, VideoOutput, create_output
 from .recognition import Recognizer
-from .rendering import ContentError, ContentLibrary, Renderer
+from .library import LibraryError, LibraryService, ResolvedProfile
+from .rendering import ContentCache, ContentError, Renderer
 from .settings import AppSettings
 from .tracking import MediaPipeTracker, TrackingError
 
@@ -33,7 +37,9 @@ STOPPED, STARTING, RUNNING, RECONNECTING, STOPPING, ERROR = (
 )
 
 # errors raised by ``start`` that have a user-facing explanation
-StartError = (CaptureError, TrackingError, ContentError, OutputError)
+StartError = (CaptureError, TrackingError, ContentError, OutputError, LibraryError)
+
+PROFILE_POLL_S = 1.0
 
 
 @dataclass
@@ -41,6 +47,9 @@ class EngineStatus:
     state: str = STOPPED
     gesture: str = NEUTRAL_GESTURE
     raw_gesture: str = NEUTRAL_GESTURE
+    profile_id: str | None = None
+    profile_name: str | None = None
+    image_id: str | None = None
     camera_index: int | None = None
     camera_size: tuple[int, int] | None = None
     camera_connected: bool = False
@@ -52,6 +61,7 @@ class EngineStatus:
     detection_fps: float = 0.0
     output_fps: float = 0.0
     error: str | None = None
+    library_error: str | None = None
     warnings: list[str] = field(default_factory=list)
 
 
@@ -82,7 +92,13 @@ class Engine:
         self._settings: AppSettings | None = None
         self._camera: CameraWorker | None = None
         self._tracker: MediaPipeTracker | None = None
-        self._library: ContentLibrary | None = None
+        self._library_service: LibraryService | None = None
+        self._profile: ResolvedProfile | None = None
+        self._content: ContentCache | None = None          # owned by the publisher
+        self._pending_content: ContentCache | None = None  # handed over by the watcher
+        self._swap_lock = threading.Lock()
+        self._reload_lock = threading.Lock()
+        self._library_mtime = None
         self._output: VideoOutput | None = None
         self._recognition = None  # latest Recognition, read by the publisher
         self._detect_rate = _Rate()
@@ -90,7 +106,7 @@ class Engine:
         self._capture_rate = _Rate()
 
     # ---- public contract ---------------------------------------------------
-    def start(self, settings: AppSettings) -> EngineStatus:
+    def start(self, settings: AppSettings, library: LibraryService | None = None) -> EngineStatus:
         """Open every device and start the session threads. Raises one of
         ``StartError`` (with a readable message) if something is missing;
         in that case everything opened so far is released."""
@@ -100,13 +116,20 @@ class Engine:
                 raise RuntimeError(f"Engine already {self._status.state}")
             self._status = EngineStatus(state=STARTING, output_mode=settings.output.mode)
         self._settings = settings
+        self._library_service = library or LibraryService()
         self._stop.clear()
         self._recognition = None
+        self._pending_content = None
         try:
+            log.info("Loading library %s...", self._library_service.path)
+            self._library_mtime = self._library_service.mtime()
+            lib = self._library_service.load()
+            self._library_mtime = self._library_service.mtime()
+            self._profile = self._library_service.resolve(lib)
+            self._content = ContentCache(self._profile)
+            log.info("Active profile: %s (%s)", self._profile.id, self._profile.name)
             log.info("Loading MediaPipe models...")
             self._tracker = MediaPipeTracker()
-            log.info("Loading content...")
-            self._library = ContentLibrary()
             log.info("Opening webcam index %d (%s)...", settings.input.deviceIndex, settings.input.backend)
             cap = open_camera(settings.input)
             self._camera = CameraWorker(settings.input, cap)
@@ -127,6 +150,7 @@ class Engine:
             s.camera_connected = True
             s.output_backend = self._output.name
             s.output_device = self._output.device
+            s.profile_id, s.profile_name = self._profile.id, self._profile.name
             if s.camera_size != (settings.input.width, settings.input.height):
                 s.warnings.append(
                     f"Webcam delivers {s.camera_size[0]}x{s.camera_size[1]} instead of the requested "
@@ -138,6 +162,7 @@ class Engine:
         self._threads = [
             threading.Thread(target=self._guard(self._detect_loop), name="detect", daemon=True),
             threading.Thread(target=self._guard(self._publish_loop), name="publish", daemon=True),
+            threading.Thread(target=self._guard(self._profile_loop), name="profile", daemon=True),
         ]
         for t in self._threads:
             t.start()
@@ -176,6 +201,19 @@ class Engine:
             s.output_fps = self._output_rate.sample()
             return EngineStatus(**{**s.__dict__, "warnings": list(s.warnings)})
 
+    def switch_profile(self, profile_id: str) -> None:
+        """Make ``profile_id`` the active profile (persisted) and apply it to
+        the running session without restarting webcam or virtual camera.
+        Raises ``LibraryError``/``ContentError``; the old profile stays
+        active on failure."""
+        service = self._library_service or LibraryService()
+        lib = service.load()
+        resolved = service.resolve(lib, profile_id)  # validate before persisting
+        ContentCache(resolved).close()  # make sure the media can be decoded
+        service.set_active_profile(profile_id)
+        if self.running:
+            self._reload_profile(force=True)
+
     def request_stop(self) -> None:
         """Ask the session to stop without blocking (signal handlers, tray).
         Call ``stop()`` afterwards to wait for the release of the devices."""
@@ -204,7 +242,10 @@ class Engine:
 
     def _detect_loop(self):
         cfg = self._settings.detection
-        recognizer = Recognizer(self._tracker, cfg.stableFrames, cfg.neutralFallbackMs)
+        recognizer = Recognizer(
+            self._tracker, cfg.stableFrames, cfg.neutralFallbackMs,
+            resolve=lambda rule: self._profile.rule_to_gesture.get(rule),
+        )
         interval = 1.0 / cfg.fps
         seq = 0
         next_at = time.monotonic()
@@ -228,7 +269,7 @@ class Engine:
 
     def _publish_loop(self):
         out_cfg = self._settings.output
-        renderer = Renderer(out_cfg, self._library)
+        renderer = Renderer(out_cfg, self._content)
         renderer.set_gesture(NEUTRAL_GESTURE)
         interval = 1.0 / out_cfg.fps
         overlay = out_cfg.mode == "webcam_overlay"
@@ -242,8 +283,17 @@ class Engine:
     def _publish_frames(self, renderer, interval, overlay, next_at):
         while not self._stop.is_set():
             rec = self._recognition
+            pending = self._take_pending_content()
+            if pending is not None:
+                old = renderer.set_content(pending)
+                self._content = pending
+                if old is not None and old is not pending:
+                    old.close()
             if rec is not None:
                 renderer.set_gesture(rec.gesture)
+            if renderer.image_id != self._status.image_id:
+                with self._lock:
+                    self._status.image_id = renderer.image_id
             webcam = self._camera.latest()[0] if overlay else None
             frame = renderer.render(webcam, rec.face_x if rec else None)
             self._output.send(frame)
@@ -259,16 +309,58 @@ class Engine:
             else:
                 next_at = time.monotonic()  # fell behind: don't try to catch up
 
+    def _take_pending_content(self) -> ContentCache | None:
+        with self._swap_lock:
+            pending, self._pending_content = self._pending_content, None
+            return pending
+
+    def _profile_loop(self):
+        while not self._stop.wait(PROFILE_POLL_S):
+            self._reload_profile()
+
+    def _reload_profile(self, force: bool = False):
+        """Reload ``library.json`` if it changed and hand the new profile to
+        the publisher. Content is decoded here, off the publishing thread."""
+        with self._reload_lock:
+            self._reload_profile_locked(force)
+
+    def _reload_profile_locked(self, force: bool):
+        service = self._library_service
+        mtime = service.mtime()
+        if not force and mtime == self._library_mtime:
+            return
+        self._library_mtime = mtime
+        try:
+            resolved = service.resolve(service.load(create=False))
+            if not force and resolved == self._profile:
+                return
+            content = ContentCache(resolved)
+        except (LibraryError, ContentError) as exc:
+            log.error("Library change ignored, keeping profile '%s': %s", self._profile.id, exc)
+            with self._lock:
+                self._status.library_error = f"Library change ignored: {exc}"
+            return
+        with self._swap_lock:
+            stale, self._pending_content = self._pending_content, content
+        if stale is not None:
+            stale.close()
+        self._profile = resolved  # detection picks up the new rule mapping
+        with self._lock:
+            self._status.profile_id, self._status.profile_name = resolved.id, resolved.name
+            self._status.library_error = None
+        log.info("Profile '%s' (%s) applied", resolved.id, resolved.name)
+
     # ---- cleanup -----------------------------------------------------------
     def _release(self):
         for name, closer in (
             ("camera", lambda: self._camera and self._camera.stop()),
             ("output", lambda: self._output and self._output.close()),
             ("tracker", lambda: self._tracker and self._tracker.close()),
-            ("content", lambda: self._library and self._library.close()),
+            ("content", lambda: self._content and self._content.close()),
+            ("pending content", lambda: (c := self._take_pending_content()) and c.close()),
         ):
             try:
                 closer()
             except Exception:
                 log.exception("Error releasing %s", name)
-        self._camera = self._output = self._tracker = self._library = None
+        self._camera = self._output = self._tracker = self._content = None

@@ -8,15 +8,14 @@ Modes:
 
 from __future__ import annotations
 
-import random
 import time
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-from .catalog import GESTURE_MEMES, NEUTRAL_GESTURE, VIDEO_GESTURES
-from .paths import MEMES
+from .catalog import NEUTRAL_GESTURE
+from .library import VIDEO_EXTENSIONS, ResolvedProfile
 from .settings import OutputSettings, bgr_from_hex
 
 # ---- webcam overlay look (from obs_overlay.py) ----------------------------
@@ -145,32 +144,41 @@ class VideoClip:
         self._cap.release()
 
 
-class ContentLibrary:
-    """Loads every asset of the catalog once, when the session starts."""
+def read_image(path: Path) -> np.ndarray | None:
+    """cv2.imread that also works with non-ASCII Windows paths."""
+    try:
+        data = np.fromfile(str(path), dtype=np.uint8)
+    except OSError:
+        return None
+    return cv2.imdecode(data, cv2.IMREAD_UNCHANGED)
 
-    def __init__(self, catalog=GESTURE_MEMES, media_dir: Path = MEMES):
-        self.images: dict[str, list[np.ndarray]] = {}
+
+class ContentCache:
+    """Media of one resolved profile, loaded once when the profile becomes
+    active. Images shared by several gestures are loaded a single time."""
+
+    def __init__(self, profile: ResolvedProfile):
+        self.profile = profile
+        self.images: dict[str, np.ndarray] = {}
         self.videos: dict[str, VideoClip] = {}
-        missing = []
-        for gesture, files in catalog.items():
-            if gesture in VIDEO_GESTURES:
+        failed = []
+        for iid, path in profile.files.items():
+            if path.suffix.lower() in VIDEO_EXTENSIONS:
                 try:
-                    self.videos[gesture] = VideoClip(media_dir / files[0])
+                    self.videos[iid] = VideoClip(path)
                 except ContentError:
-                    missing.append(str(media_dir / files[0]))
+                    failed.append(f"{iid}: {path}")
                 continue
-            imgs = []
-            for name in files:
-                img = cv2.imread(str(media_dir / name), cv2.IMREAD_UNCHANGED)
-                if img is None:
-                    missing.append(str(media_dir / name))
-                    continue
-                imgs.append(to_bgra(img))
-            if imgs:
-                self.images[gesture] = imgs
-        if missing:
+            img = read_image(path)
+            if img is None:
+                failed.append(f"{iid}: {path}")
+            else:
+                self.images[iid] = to_bgra(img)
+        if failed:
             self.close()
-            raise ContentError("Missing or unreadable media files:\n  " + "\n  ".join(missing))
+            raise ContentError(
+                f"Profile '{profile.id}': missing or unreadable media files:\n  " + "\n  ".join(failed)
+            )
 
     def close(self):
         for clip in self.videos.values():
@@ -178,42 +186,52 @@ class ContentLibrary:
 
 
 class Renderer:
-    def __init__(self, cfg: OutputSettings, library: ContentLibrary):
+    """Turns the active gesture into output frames. Used only by the
+    publishing thread; ``set_content`` swaps profiles between frames."""
+
+    def __init__(self, cfg: OutputSettings, content: ContentCache):
         self.cfg = cfg
-        self.library = library
+        self.content = content
         self.size = (cfg.width, cfg.height)
         self.bg = bgr_from_hex(cfg.backgroundColor)
         self._blank = np.empty((cfg.height, cfg.width, 3), np.uint8)
         self._blank[:] = self.bg
         self._gesture = None
-        self._image: np.ndarray | None = None  # chosen variant (BGRA)
+        self.image_id: str | None = None
         self._canvas: np.ndarray | None = None  # pre-rendered content_only frame
 
+    def set_content(self, content: ContentCache):
+        """Switch to another profile's content; returns the previous cache."""
+        old, self.content = self.content, content
+        gesture, self._gesture = self._gesture, None
+        self.set_gesture(gesture or NEUTRAL_GESTURE)
+        return old
+
     def set_gesture(self, gesture: str):
-        """Pick the content for a newly activated gesture (random variant)."""
         if gesture == self._gesture:
             return
         self._gesture = gesture
+        bound = self.content.profile.image_for(gesture) if gesture != NEUTRAL_GESTURE else None
+        if bound is not None:
+            iid = bound
+        else:  # neutral state, or a gesture without image in this profile
+            iid = None if self.cfg.neutral == "background" else self.content.profile.neutral
+        if iid != self.image_id and iid in self.content.videos:
+            self.content.videos[iid].restart()
+        self.image_id = iid
         self._canvas = None
-        self._image = None
-        if gesture in self.library.videos:
-            self.library.videos[gesture].restart()
-        elif gesture in self.library.images:
-            self._image = random.choice(self.library.images[gesture])
-        if self._image is not None and self.cfg.mode == "content_only" and not self._is_blank_neutral():
+        image = self.content.images.get(iid) if iid else None
+        if image is not None and self.cfg.mode == "content_only":
             # static content: render once, reuse every output frame
-            self._canvas = fit_on_canvas(self._image, *self.size, self.bg)
-
-    def _is_blank_neutral(self) -> bool:
-        return self._gesture == NEUTRAL_GESTURE and self.cfg.neutral == "background"
+            self._canvas = fit_on_canvas(image, *self.size, self.bg)
 
     def _current_content(self) -> np.ndarray | None:
-        if self._is_blank_neutral():
+        if self.image_id is None:
             return None
-        clip = self.library.videos.get(self._gesture)
+        clip = self.content.videos.get(self.image_id)
         if clip is not None:
             return clip.frame()
-        return self._image
+        return self.content.images.get(self.image_id)
 
     def render(self, webcam: np.ndarray | None = None, face_x: float | None = None) -> np.ndarray:
         if self.cfg.mode == "content_only":

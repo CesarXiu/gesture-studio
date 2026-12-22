@@ -25,7 +25,7 @@ La reproducción de GIF y videos, los gestos dinámicos y el registro de expresi
 | Archivo o directorio | Función actual |
 | --- | --- |
 | `studio.py` | Consola del motor: dispositivos, configuración y ejecución sin ventanas. |
-| `src/gesture_studio/` | Motor modular: `settings`, `capture`, `tracking`, `rules`, `recognition`, `rendering`, `output`, `engine`, `cli`. |
+| `src/gesture_studio/` | Motor modular: `settings`, `library` (gestos, imágenes y perfiles), `catalog` (contenido inicial), `capture`, `tracking`, `rules`, `recognition`, `rendering`, `output`, `engine`, `cli`. |
 | `gesture_meme.py` | Prototipo Python con ventanas Camera y Meme y diagnóstico. Importa reglas y catálogo desde `src/gesture_studio/`. |
 | `obs_overlay.py` | Prototipo de publicación mediante pyvirtualcam. Reutiliza `gesture_meme.py` y el renderizado del paquete para superponer el meme a la webcam. |
 | `models/` | Modelos locales MediaPipe de manos y rostro (`.task`). |
@@ -117,7 +117,28 @@ El archivo se valida al cargarlo y al guardarlo, y se escribe de forma atómica;
 
 Funcionamiento: un hilo lee la webcam y conserva solo el último fotograma; otro ejecuta MediaPipe, las reglas y la estabilización a `detection.fps`; un tercero publica a `output.fps` repitiendo el último contenido. En modo `content_only` (predeterminado) la imagen de la webcam no sale del equipo: OBS recibe el recurso centrado y escalado sobre el color de fondo. Si la webcam deja de entregar fotogramas, el motor intenta reabrirla cada 2 s sin detener la cámara virtual. `Ctrl+C`, `Ctrl+Break` o cerrar la ventana de vista previa detienen la sesión y liberan webcam, modelos y cámara virtual. Antes de ejecutar `run` con el backend `obs`, detener «Iniciar cámara virtual» en OBS: ambos usan el mismo dispositivo.
 
-Limitaciones: OpenCV no ofrece nombres de webcam, por lo que se identifican por índice y los índices pueden cambiar. El catálogo de gestos sigue siendo el de las reglas de referencia (`src/gesture_studio/catalog.py`); los gestos personalizados llegan en la fase 2.
+Limitaciones: OpenCV no ofrece nombres de webcam, por lo que se identifican por índice y los índices pueden cambiar.
+
+### Gestos, imágenes y perfiles
+
+Hay un catálogo global de gestos, una biblioteca global de imágenes y perfiles que asocian cada gesto a una imagen. Dentro de un perfil un gesto tiene como máximo una imagen; una misma imagen puede usarse en varios gestos y perfiles. Se guarda en `%LOCALAPPDATA%\GestureStudio\library.json` y las imágenes se copian a `%LOCALAPPDATA%\GestureStudio\media\`. Si no existe, se crea automáticamente con los 12 gestos de reglas del prototipo, todas las imágenes de `memes/` y el perfil activo `original`.
+
+```powershell
+.\.venv\Scripts\python.exe studio.py gestures list                       # catálogo e imagen en el perfil activo
+.\.venv\Scripts\python.exe studio.py images list                         # biblioteca y dónde se usa cada imagen
+.\.venv\Scripts\python.exe studio.py images add C:\ruta\gato.png "Gato" --id gato
+.\.venv\Scripts\python.exe studio.py profiles create streaming --name "Streaming" --copy-from original
+.\.venv\Scripts\python.exe studio.py profiles bind streaming fist gato     # puño -> gato en ese perfil
+.\.venv\Scripts\python.exe studio.py profiles unbind streaming spinCat     # ese gesto mostrará la neutral
+.\.venv\Scripts\python.exe studio.py profiles neutral streaming none       # neutral = color de fondo
+.\.venv\Scripts\python.exe studio.py profiles show streaming
+.\.venv\Scripts\python.exe studio.py profiles use streaming                # cambia el perfil activo
+.\.venv\Scripts\python.exe studio.py run --profile streaming
+```
+
+Otras operaciones: `profiles list|rename|delete`, `images remove ID [--force]`, `images rename`, `gestures enable|disable|rename`, `library path|show|init --force` (recrea la biblioteca inicial). `--data-dir RUTA` usa otra carpeta de datos.
+
+Con `studio.py run` en marcha, cualquier cambio guardado desde otra consola (`profiles use`, `bind`, desactivar un gesto…) se aplica en ~1 s sin reiniciar la webcam ni la cámara virtual. Si el cambio es inválido (por ejemplo, falta un archivo), se ignora y se mantiene el perfil anterior. Un gesto desactivado o sin imagen en el perfil activo muestra la imagen neutral.
 
 ### Probar la detección original
 
@@ -183,8 +204,8 @@ La revisión inicial comprobó la sintaxis de los dos scripts Python y del módu
 | --- | --- |
 | 0 — Auditoría y referencia (completada) | Webcam → reconocimiento → cámara virtual → OBS probado en Windows. |
 | 1 — Motor modular (implementada) | Proceso independiente de la UI con salida de solo contenido y apagado controlado. |
-| 2 — Reconocimiento personalizado (siguiente) | Registrar y reconocer al menos tres gestos nuevos con ejemplos. |
-| 3 — Paquetes | Persistencia local, cambio en caliente e importación/exportación. |
+| 2 — Perfiles y reconocimiento personalizado (en curso) | Perfiles gesto → imagen implementados. Falta registrar y reconocer al menos tres gestos nuevos con ejemplos. |
+| 3 — Persistencia e intercambio | Migraciones e importación/exportación de perfiles. |
 | 4 — Aplicación de escritorio | Panel principal, editor, biblioteca y bandeja del sistema. |
 | 5 — Distribución | Pruebas de rendimiento, estabilidad e instalador para Windows. |
 | 6 — Evolución | GIF, videos, gestos dinámicos y faciales, automatización. |

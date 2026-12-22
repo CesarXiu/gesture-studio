@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
+from typing import Callable
 
 from .catalog import NEUTRAL_GESTURE
 from .rules import FACE_STALE_MS, GestureState, frame_flow_signal
@@ -46,15 +47,21 @@ class GestureStabilizer:
 
 @dataclass
 class Recognition:
-    raw: str
-    gesture: str
+    raw: str          # rule id produced by the rule engine
+    gesture: str      # stabilized catalog gesture id (or NEUTRAL_GESTURE)
     changed: bool
     face_x: float | None  # normalized x of the mouth, if the face is fresh
 
 
 class Recognizer:
-    def __init__(self, tracker: MediaPipeTracker, stable_frames: int, fallback_ms: int):
+    """``resolve`` maps a rule id to a catalog gesture id, or returns None
+    when no enabled gesture uses that rule (treated as neutral). It is read
+    on every frame, so the engine can swap it when the library changes."""
+
+    def __init__(self, tracker: MediaPipeTracker, stable_frames: int, fallback_ms: int,
+                 resolve: Callable[[str], str | None] = lambda rule: rule):
         self.tracker = tracker
+        self.resolve = resolve
         self.state = GestureState()
         self.stabilizer = GestureStabilizer(stable_frames, fallback_ms)
         self._prev_gray = None
@@ -66,7 +73,8 @@ class Recognizer:
         hand_result, face_result = self.tracker.process(frame_bgr)
         self.state.update_face(face_result)
         raw = self.state.decide(hand_result)
-        changed = self.stabilizer.update(raw)
+        gesture = NEUTRAL_GESTURE if raw == NEUTRAL_GESTURE else (self.resolve(raw) or NEUTRAL_GESTURE)
+        changed = self.stabilizer.update(gesture)
 
         face_x = None
         last = self.state.last_face

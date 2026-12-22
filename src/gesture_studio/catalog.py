@@ -1,11 +1,84 @@
-"""Built-in content catalog: gesture id -> media files (relative to ``memes/``).
+"""Built-in gestures and the seed content of a new library.
 
-This is the legacy reference pack. Packs with user-defined gestures arrive in
-later phases; until then the engine consumes this mapping.
+The rule-based gestures of the reference prototype are the initial gesture
+catalog; the files in ``memes/`` are the initial image library; and the
+original gesture -> meme mapping becomes the initial "Original" profile.
 """
 
 NEUTRAL_GESTURE = "default"
 
+# Rule ids produced by ``rules.GestureState.decide`` (besides "default").
+RULE_IDS = (
+    "rockstar",
+    "oneFingerUp",
+    "fist",
+    "shhh",
+    "muehehe",
+    "uwuCat",
+    "handCoverFace",
+    "twoHandsOnHead",
+    "handStretchedOut",
+    "sideEyeCat",
+    "sideEyeCatFlip",
+    "spinCat",
+)
+
+# (gesture id, display name, rule id) - seed of the gesture catalog
+BUILTIN_GESTURES = (
+    ("rockstar", "Rockstar / shaka", "rockstar"),
+    ("oneFingerUp", "Índice arriba", "oneFingerUp"),
+    ("fist", "Puño", "fist"),
+    ("shhh", "Silencio (índice en la boca)", "shhh"),
+    ("muehehe", "Índices juntos", "muehehe"),
+    ("uwuCat", "Índices juntos + pulgares arriba", "uwuCat"),
+    ("handCoverFace", "Mano sobre la cara", "handCoverFace"),
+    ("twoHandsOnHead", "Dos manos sobre la cabeza", "twoHandsOnHead"),
+    ("handStretchedOut", "Palma abierta", "handStretchedOut"),
+    ("sideEyeCat", "Mirada de reojo (derecha)", "sideEyeCat"),
+    ("sideEyeCatFlip", "Mirada de reojo (izquierda)", "sideEyeCatFlip"),
+    ("spinCat", "Girar en la silla", "spinCat"),
+)
+
+# (image id, display name, file in memes/) - seed of the image library
+SEED_IMAGES = (
+    ("cat", "Cat", "cat.jpg"),
+    ("pokercat", "Poker cat", "pokercat.jpg"),
+    ("profcat", "Prof cat", "profcat.jpg"),
+    ("professorcat", "Professor cat", "professorcat.jpg"),
+    ("punchcat", "Punch cat", "punchcat.jpg"),
+    ("shhcat", "Shh cat", "shhcat.jpg"),
+    ("muehehe", "Muehehe", "fingers together muehehe .jpg"),
+    ("uwucat", "UwU cat", "uwucat.jpg"),
+    ("uwucatt", "UwU cat 2", "uwucatt.jpg"),
+    ("hand-cover-face", "Hand cover face", "hand cover face .jpg"),
+    ("two-hands-on-head", "Two hands on head", "two hands on head .jpg"),
+    ("hand-stretched-out", "Hand stretched out", "hand stretched out, palm facing up .jpg"),
+    ("side-eye-cat", "Side eye cat", "side eye cat.jpg"),
+    ("side-eye-cat-flipped", "Side eye cat flipped", "side eye cat flipped.jpg"),
+    ("spin-cat", "Spin cat (video)", "spin cat.mov"),
+    ("laugh-and-point", "Laugh and point", "laugh and point .jpg"),
+)
+
+ORIGINAL_PROFILE_ID = "original"
+ORIGINAL_PROFILE_NAME = "Original"
+ORIGINAL_NEUTRAL_IMAGE = "pokercat"
+# one image per gesture (the first variant of the prototype's random choice)
+ORIGINAL_BINDINGS = {
+    "rockstar": "cat",
+    "oneFingerUp": "profcat",
+    "fist": "punchcat",
+    "shhh": "shhcat",
+    "muehehe": "muehehe",
+    "uwuCat": "uwucat",
+    "handCoverFace": "hand-cover-face",
+    "twoHandsOnHead": "two-hands-on-head",
+    "handStretchedOut": "hand-stretched-out",
+    "sideEyeCat": "side-eye-cat",
+    "sideEyeCatFlip": "side-eye-cat-flipped",
+    "spinCat": "spin-cat",
+}
+
+# ---- legacy mapping used by the prototypes (gesture_meme.py, obs_overlay.py)
 GESTURE_MEMES = {
     "rockstar": ["cat.jpg"],
     "default": ["pokercat.jpg"],
@@ -24,5 +97,5 @@ GESTURE_MEMES = {
     "spinCat": ["spin cat.mov"],
 }
 
-# gestures whose meme is a video, not a still image
+# gestures whose meme is a video, not a still image (prototypes)
 VIDEO_GESTURES = {"spinCat"}

@@ -172,38 +172,39 @@ Los gestos dinámicos requieren registrar secuencias, no solamente poses. Incorp
 
 Las expresiones faciales pueden extraer características propias del rostro. Diferenciar expresiones, movimiento de cabeza y señales combinadas con manos. Conservar un contrato común de detección, pero usar estrategias y modelos de características adecuados a cada modalidad.
 
-## 6. Paquetes de gestos
+## 6. Gestos, imágenes y perfiles
 
-Un paquete es una colección independiente de gestos, ejemplos, asociaciones multimedia y configuración de reconocimiento.
+**Decisión (2026-12-21):** se reemplaza el concepto de «paquete» autocontenido por tres entidades independientes. Los gestos y las imágenes son globales; los perfiles solo guardan relaciones.
 
-Ejemplos de uso:
+- **Catálogo de gestos:** todas las señales detectables. Los gestos de reglas del prototipo forman el catálogo inicial; los gestos registrados por ejemplos (fase 2) se añaden al mismo catálogo y se tratan igual.
+- **Biblioteca de imágenes:** archivos multimedia copiados a una carpeta administrada por la aplicación. Inicialmente contiene todo `memes/`.
+- **Perfil:** conjunto de asociaciones gesto → imagen y una imagen neutral. Dentro de un perfil cada gesto tiene como máximo una imagen; una imagen puede usarse para varios gestos y en varios perfiles (relación muchos a muchos en conjunto). El perfil inicial «Original» reproduce las asociaciones del prototipo, usando la primera variante donde había selección aleatoria.
 
-- Paquete de memes de gatos.
-- Paquete para reacciones en streaming.
-- Paquete de efectos personalizados para videojuegos.
+Ejemplos de uso: perfil de memes de gatos, perfil para reacciones en streaming, perfil para videojuegos.
 
 ### Reglas
 
-- Solo un paquete estará activo en el MVP.
-- El mismo gesto físico puede activar contenido distinto en cada paquete.
-- Editar un paquete no debe afectar otro.
-- Un paquete puede duplicarse, renombrarse, habilitarse o eliminarse.
-- Cambiar de paquete debe actualizar el reconocedor y el contenido neutral de forma atómica, sin reiniciar el dispositivo de salida.
-- Si no se reconoce ningún gesto, mostrar el recurso neutral del paquete o un cuadro vacío según su configuración.
-- Eliminar un recurso debe validar si todavía está asignado a algún gesto.
+- Solo un perfil estará activo en el MVP.
+- El mismo gesto puede mostrar imágenes distintas en cada perfil.
+- Editar un perfil no afecta a otro. Desactivar un gesto o eliminar una imagen sí afecta a todos los perfiles que los usan.
+- Un perfil puede crearse vacío o copiando otro, renombrarse y eliminarse (excepto el activo).
+- Cambiar de perfil actualiza las asociaciones y el contenido neutral de forma atómica, sin reiniciar la webcam ni la cámara virtual.
+- Si no se reconoce ningún gesto, o el gesto no tiene imagen en el perfil activo, se muestra la imagen neutral del perfil o el color de fondo si no tiene.
+- Eliminar una imagen muestra los perfiles y gestos que la usan y exige confirmación (`--force`) para desasociarla.
+- Un cambio inválido en la biblioteca (por ejemplo, un archivo faltante) se rechaza y el motor conserva el perfil anterior.
 
-### Modelo de datos conceptual
+### Modelo de datos
 
 | Entidad | Campos relevantes |
 | --- | --- |
-| GesturePack | id, name, description, schemaVersion, defaultAssetId |
-| Gesture | id, packId, name, type, requiredHands, handedness, enabled, threshold |
-| GestureSample | id, gestureId, featureVersion, normalizedFeatures, capturedAt |
-| Asset | id, name, relativePath, mimeType, width, height, durationMs |
-| GestureBinding | gestureId, assetId, playbackMode, priority |
-| AppSettings | activePackId, inputDeviceKey, outputBackend, width, height, fps, backgroundMode |
+| Gesture | id, name, detector (`rule` + regla; `examples` en la fase 2), enabled |
+| GestureSample (fase 2) | id, gestureId, featureVersion, normalizedFeatures, capturedAt |
+| Image | id, name, file (ruta relativa a la carpeta multimedia) |
+| Profile | id, name, neutralImageId, bindings (gestureId → imageId) |
+| Library | schemaVersion, activeProfileId, gestures, images, profiles |
+| AppSettings | input, output, detection (ver sección 4.2) |
 
-En el MVP, cada gesto tendrá una sola asociación multimedia. Mantener el modelo de datos independiente de los widgets y de las clases de MediaPipe. Los vectores deben incluir versión de características; si cambia su formato, migrarlos cuando sea posible o solicitar una nueva captura.
+Implementación actual: `library.json` y la carpeta `media/` en `%LOCALAPPDATA%\GestureStudio`, escritos de forma atómica por `LibraryService` (`src/gesture_studio/library.py`). El motor vigila el archivo y aplica los cambios en caliente. SQLite queda como opción si el volumen de muestras lo requiere. Mantener el modelo independiente de los widgets y de las clases de MediaPipe. Los vectores deben incluir versión de características; si cambia su formato, migrarlos cuando sea posible o solicitar una nueva captura.
 
 ### Importación y exportación
 
@@ -362,22 +363,22 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 
 **Resultados (2026-12-21):** verificado con hardware una sesión de 10 s con webcam índice 1 y `OBS Virtual Camera` en `content_only`: captura, detección y publicación a 30 FPS, parada en 0,6 s y webcam reabrible después. Con dispositivos simulados se verificaron ambos modos de salida, la reconexión tras perder la webcam y la liberación de recursos. El usuario confirmó en OBS, con `studio.py run --camera 1`, que el contenido cambia según el gesto: criterio de salida cumplido. Pendiente: sesiones prolongadas y pruebas automatizadas.
 
-### Fase 2 — Reconocimiento personalizado
+### Fase 2 — Perfiles y reconocimiento personalizado (en curso)
+- [x] Catálogo global de gestos, biblioteca de imágenes y perfiles gesto → imagen (sección 6), con el contenido del prototipo como catálogo y perfil iniciales.
+- [x] Cambio del perfil activo en caliente sin reiniciar la cámara virtual; consola `studio.py library|gestures|images|profiles` y `run --profile`.
 - [ ] Diseñar el vector de características versionado y el formato de muestras.
 - [ ] Implementar captura guiada de ejemplos estáticos.
 - [ ] Desarrollar clasificador local, rechazo y estabilización.
 - [ ] Probar reconocimiento con ejemplos que no se hayan usado para configurarlo.
 - [ ] Exponer diagnóstico de similitud y colisiones.
 
-**Criterio de salida:** registrar al menos tres gestos nuevos y reconocerlos sin editar el código fuente.
+**Criterio de salida:** registrar al menos tres gestos nuevos, asignarles imágenes en un perfil y reconocerlos sin editar el código fuente. Verificado con dispositivos simulados: dos perfiles asignan imágenes distintas a un mismo gesto y se intercambian sin detener la salida.
 
-### Fase 3 — Paquetes y persistencia
-- [ ] Implementar SQLite, almacenamiento local de archivos y migraciones.
-- [ ] Crear operaciones CRUD de paquetes, gestos, muestras y recursos.
-- [ ] Implementar carga y cambio del paquete activo.
-- [ ] Implementar exportación e importación validadas.
-
-**Criterio de salida:** dos paquetes asignan imágenes distintas a un mismo gesto y pueden intercambiarse sin detener la cámara virtual.
+### Fase 3 — Persistencia, importación y exportación
+- [ ] Migraciones del esquema de `library.json` (o paso a SQLite si el volumen de muestras lo requiere).
+- [x] Operaciones CRUD de perfiles, gestos (activar/renombrar) e imágenes (adelantado en la fase 2).
+- [x] Carga y cambio del perfil activo (adelantado en la fase 2).
+- [ ] Exportación e importación validadas de perfiles con sus gestos, muestras e imágenes (`.gesturepack`).
 
 ### Fase 4 — Aplicación de escritorio
 - [ ] Construir panel principal, gestor de paquetes y editor.

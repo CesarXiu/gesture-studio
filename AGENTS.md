@@ -4,12 +4,12 @@
 
 - Leer [README.md](README.md) y [docs/GESTURE_STUDIO_PLAN.md](docs/GESTURE_STUDIO_PLAN.md) antes de implementar cambios. El plan contiene la visión, criterios de aceptación, decisiones abiertas y roadmap.
 - El producto objetivo es una aplicación Windows 10/11, local y configurable, con reconocimiento personalizado de gestos y salida mediante cámara virtual hacia OBS.
-- Las fases 0 y 1 están implementadas. La siguiente fase es el reconocimiento personalizado por ejemplos. Mantener operativos `studio.py` y los prototipos Python con OBS.
-- El reconocimiento por ejemplos de una o dos manos, el contenido estático y un único paquete activo definen el alcance del MVP. Las funcionalidades avanzadas pertenecen a fases posteriores.
+- Las fases 0 y 1 están completadas. En la fase 2 ya están los perfiles (catálogo global de gestos, biblioteca de imágenes y perfiles gesto → imagen, sección 6 del plan); falta el reconocimiento personalizado por ejemplos. Mantener operativos `studio.py` y los prototipos Python con OBS.
+- El reconocimiento por ejemplos de una o dos manos, el contenido estático y un único perfil activo definen el alcance del MVP. Los gestos y las imágenes son globales; un perfil asigna como máximo una imagen por gesto y una imagen puede repetirse entre gestos y perfiles. Las funcionalidades avanzadas pertenecen a fases posteriores.
 
 ## Mapa del repositorio
 
-- `src/gesture_studio/`: motor modular. `settings` (`AppSettings`, `SettingsService`), `capture` (`open_camera`, `probe_devices`, `CameraWorker`), `tracking` (`MediaPipeTracker`), `rules` (geometría, flujo óptico y `GestureState`), `recognition` (`Recognizer`, `GestureStabilizer`), `catalog` (`GESTURE_MEMES`), `rendering` (`ContentLibrary`, `Renderer`, `overlay_rgba_with_border`), `output` (`VideoOutput`, `VirtualCamOutput`, `PreviewWindowOutput`), `engine` (`Engine`, `EngineStatus`) y `cli`.
+- `src/gesture_studio/`: motor modular. `settings` (`AppSettings`, `SettingsService`), `capture` (`open_camera`, `probe_devices`, `CameraWorker`), `tracking` (`MediaPipeTracker`), `rules` (geometría, flujo óptico y `GestureState`), `recognition` (`Recognizer`, `GestureStabilizer`), `catalog` (gestos, imágenes y perfil iniciales; `GESTURE_MEMES` de los prototipos), `library` (`Library`, `LibraryService`, `ResolvedProfile`; `library.json` + `media/`), `rendering` (`ContentCache`, `Renderer`, `overlay_rgba_with_border`), `output` (`VideoOutput`, `VirtualCamOutput`, `PreviewWindowOutput`), `engine` (`Engine`, `EngineStatus`) y `cli`.
 - `studio.py`: lanzador de la consola del motor (añade `src` a `sys.path`).
 - `gesture_meme.py`: prototipo con ventanas OpenCV; importa reglas y catálogo del paquete. Punto de entrada `main()`.
 - `obs_overlay.py`: prototipo que publica webcam + meme con pyvirtualcam; importa `gesture_meme` y el renderizado del paquete. Punto de entrada `main()`.
@@ -36,7 +36,7 @@ El criterio funcional de salida de la fase 0 está cumplido con el flujo webcam 
 - Asegurar que el motor funcione sin interfaz, con una sola sesión propietaria de la webcam. Usar buffers acotados y separar la frecuencia de detección de la publicación cuando se implemente el motor modular.
 - Gestionar explícitamente formato de fotogramas, espejo, resolución, contexto de los dispositivos, desconexiones y cierre. La UI debe acceder al motor mediante sus contratos y conservar la capacidad de apagarlo desde la bandeja.
 - Al desarrollar el reconocimiento por ejemplos, versionar las características, utilizar coordenadas relativas y permitir rechazo de poses desconocidas. Validar una y dos manos, lateralidad, similitud y estabilidad temporal con muestras positivas y negativas.
-- Al desarrollar paquetes, mantener persistencia local, cambio atómico del paquete activo y una sesión de salida estable. Validar las rutas relativas y el contenido al importar archivos `.gesturepack`.
+- Al ampliar perfiles, mantener persistencia local, cambio atómico del perfil activo y una sesión de salida estable. Los gestos nuevos por ejemplos se añaden al mismo catálogo con otro tipo de detector. Validar las rutas relativas y el contenido al importar archivos `.gesturepack`.
 - Preservar la privacidad. Procesar localmente la webcam, guardar características derivadas de landmarks por defecto y evitar incorporar rutas locales o configuración privada en los paquetes exportados.
 - Windows y OBS son el objetivo inicial. Tratar las versiones web, Android y macOS como referencias independientes salvo que una tarea abarque explícitamente esas plataformas. No incorporar archivos de compilación, entornos virtuales ni configuraciones de equipo nuevos al control de versiones.
 
