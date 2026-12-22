@@ -14,12 +14,12 @@
 - `models/`: modelos `.task` de MediaPipe. `memes/`: catálogo multimedia heredado; algunos nombres contienen espacios finales antes de la extensión.
 - `app.js` / `index.html`: prototipo web separado basado en MediaPipe servido por CDN.
 - `androidVersion/`: implementación Kotlin con `MainActivity`, `MediaPipeAnalyzer`, `GestureState`, `MemeRenderer`, `MemeCatalog` y `ProcessedFrameSink`. Su historial se documenta en `androidVersion/DEVELOPMENT_LOG.md`.
-- `requirements.txt`: versiones heredadas, pendientes de validar en Windows. Los lanzadores `.command` corresponden a macOS.
+- `requirements.txt`: versiones verificadas con Python 3.13.3 en Windows. Los lanzadores `.command` corresponden a macOS.
 
 ## Prioridades de la fase 0
 
 1. Comprobar procedencia, licencia y permisos del código, modelos y recursos. Documentar qué se puede reutilizar antes de distribuir la aplicación.
-2. Validar versiones compatibles de Python, MediaPipe, NumPy, OpenCV y pyvirtualcam en un entorno `.venv` aislado. Resolver la coexistencia de las dos distribuciones de OpenCV.
+2. Entorno `.venv` validado con Python 3.13.3 en Windows. Conservar una sola distribución de OpenCV. Continuar con la prueba física de los dispositivos.
 3. Ejecutar `gesture_meme.py` y verificar la detección de manos, rostro, recursos y apagado.
 4. Ejecutar `obs_overlay.py` y verificar qué controlador de cámara virtual utiliza. Comprobar la captura de la salida desde OBS y la liberación de ambos dispositivos.
 5. Registrar hardware, sistema, versiones, backend, resolución, FPS efectivos, CPU, memoria y latencia para establecer la referencia.
@@ -42,14 +42,14 @@ La fase 0 se considera completa cuando se haya demostrado el flujo webcam → re
 Desde la raíz, usando PowerShell:
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe gesture_meme.py
 .\.venv\Scripts\python.exe obs_overlay.py
 ```
 
-Python 3.11 es un candidato de la máquina actual, sujeto a la validación de dependencias. Ejecutar los prototipos secuencialmente para evitar competir por la misma webcam.
+Python 3.13.3 es la versión verificada en el entorno local. NumPy 2.5.1 requiere Python 3.12 o posterior. Ejecutar los prototipos secuencialmente para evitar competir por la misma webcam.
 
 - Para comprobar sintaxis de Python sin importar módulos: `python -c "import ast,pathlib; [ast.parse(p.read_text(encoding='utf-8')) for p in pathlib.Path('.').glob('*.py')]"`.
 - Para comprobar sintaxis del prototipo web, si se modifica: `Get-Content -Raw app.js | node --input-type=module --check`.

@@ -301,8 +301,9 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 ## 11. Roadmap de implementación
 
 ### Fase 0 — Auditoría y ejecución de referencia
-- [ ] Revisar código, dependencias, estructura de gestos, modelos y archivos multimedia existentes.
-- [ ] Revisar licencia y permisos del código, modelos y recursos antes de distribuir modificaciones.
+- [x] Revisar código, dependencias, estructura de gestos, modelos y archivos multimedia existentes.
+- [x] Configurar `.venv` con Python 3.13.3 en Windows, instalar requisitos y verificar importaciones, modelos con fotograma sintético y carga multimedia.
+- [ ] Revisar licencia y permisos del código, modelos y recursos antes de distribuir modificaciones (omitido por indicación del usuario en esta etapa).
 - [ ] Reproducir la detección original en Windows y documentar cómo ejecutarla.
 - [ ] Probar la salida de obs_overlay.py como dispositivo de captura en OBS.
 - [ ] Medir CPU, FPS y latencia iniciales como referencia.

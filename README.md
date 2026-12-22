@@ -28,7 +28,7 @@ La reproducción de GIF y videos, los gestos dinámicos y el registro de expresi
 | `obs_overlay.py` | Prototipo de publicación mediante pyvirtualcam. Reutiliza `gesture_meme.py` y superpone el meme a la webcam. |
 | `models/` | Modelos locales MediaPipe de manos y rostro (`.task`). |
 | `memes/` | Imágenes y un video MOV usados por las reglas existentes. |
-| `requirements.txt` | Dependencias Python fijadas en el proyecto heredado, pendientes de validación. |
+| `requirements.txt` | Dependencias Python fijadas y verificadas con Python 3.13.3 en Windows. |
 | `index.html`, `app.js` | Prototipo web. Usa MediaPipe desde CDN y descarga modelos remotos. |
 | `Launch *.command` | Lanzadores de los dos prototipos para macOS. |
 | `androidVersion/` | Prototipo separado en Kotlin, CameraX y MediaPipe Tasks Vision. |
@@ -75,18 +75,18 @@ El detector utiliza ángulos, distancias relativas, umbrales y un orden de prior
 
 ### Preparación del entorno
 
-Se requieren Windows 10/11, una webcam, Python y un controlador de cámara virtual compatible para la prueba con OBS. En la revisión local se encontraron Python 3.11 y 3.13 disponibles. La elección definitiva depende de comprobar que las versiones de las dependencias son compatibles entre sí y están disponibles para Windows.
+Se requieren Windows 10/11, una webcam, Python y un controlador de cámara virtual compatible para la prueba con OBS. El entorno local está validado con Python 3.13.3 de 64 bits. NumPy 2.5.1 descartó Python 3.11 durante la resolución de dependencias.
 
-Desde PowerShell, en la raíz del repositorio, se puede comenzar con un entorno aislado de Python 3.11:
+Desde PowerShell, en la raíz del repositorio, se puede comenzar con un entorno aislado de Python 3.13:
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-Estos comandos son el punto de partida de la fase 0. La instalación del archivo heredado aún no se ha comprobado y puede requerir ajustar versiones. `requirements.txt` incluye `opencv-python` y `opencv-contrib-python`, que comparten el módulo `cv2`; habrá que elegir una sola distribución durante la validación.
+La instalación de `requirements.txt` se completó en Windows con MediaPipe 1.0.0, NumPy 2.5.1, OpenCV contrib 5.0.0.93, pyvirtualcam 0.15.0 y Pillow 12.3.0. Se conservó `opencv-contrib-python` como única distribución que proporciona `cv2`. `pip check` no reportó incompatibilidades.
 
 ### Probar la detección original
 
@@ -121,13 +121,13 @@ python -c "import ast,pathlib; [ast.parse(p.read_text(encoding='utf-8')) for p i
 Get-Content -Raw app.js | node --input-type=module --check
 ```
 
-La revisión inicial comprobó la sintaxis de los dos scripts Python y del módulo JavaScript, la existencia de los dos modelos y la de todos los recursos referenciados por Python. No se ejecutaron modelos, webcam, cámara virtual ni OBS. Tampoco existe todavía una suite de pruebas automatizadas del proyecto.
+La revisión inicial comprobó la sintaxis de los dos scripts Python y del módulo JavaScript, la existencia de los dos modelos y la de todos los recursos referenciados por Python. Durante la configuración del entorno se importaron ambos scripts, se ejecutaron ambos modelos con un fotograma sintético vacío (resultado `default`), se verificó el flujo óptico y se decodificaron los recursos de imagen y MOV. La webcam física, la cámara virtual y OBS siguen pendientes de prueba. Tampoco existe todavía una suite de pruebas automatizadas del proyecto.
 
 ## Hallazgos de la auditoría inicial
 
 | Área | Situación y trabajo pendiente |
 | --- | --- |
-| Dependencias | Los módulos Python requeridos no estaban instalados en los intérpretes locales examinados. Validar las versiones y documentar un entorno reproducible. |
+| Dependencias | Instalación y pruebas básicas correctas con Python 3.13.3 en `.venv`. Se eliminó la segunda distribución de OpenCV del archivo de requisitos. |
 | Reconocimiento | Las reglas están acopladas a los resultados de MediaPipe. Falta el registro de muestras, el clasificador personalizado y su rechazo de gestos desconocidos. |
 | Captura y salida | Cámara `0`, resolución y FPS definidos en código. Hay un bucle único de captura, detección, composición y publicación; revisar errores y liberación de recursos, incluido el arranque y la desconexión. |
 | Rendimiento | No hay medición de latencia, CPU, memoria ni FPS efectivos en Windows. |
