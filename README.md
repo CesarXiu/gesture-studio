@@ -2,7 +2,7 @@
 
 Aplicación de escritorio en desarrollo para Windows 10/11. Su objetivo es permitir que una persona registre sus propios gestos mediante una webcam, los asocie a contenido multimedia y publique el resultado como cámara virtual para OBS, incluso con la interfaz minimizada.
 
-**Estado actual:** fase 0 — auditoría y validación del prototipo de referencia. El repositorio contiene el código heredado de Virtual Meow Cat Cam. El editor de gestos, la gestión de paquetes y la interfaz definitiva están pendientes.
+**Estado actual:** fase 0 completada. La detección y la salida a OBS funcionan en Windows de acuerdo con la prueba del usuario. La medición inicial de rendimiento se omitió por decisión del usuario. La siguiente fase es desarrollar el motor modular y la salida de solo contenido.
 
 - [Plan técnico y roadmap](docs/GESTURE_STUDIO_PLAN.md)
 - [Instrucciones de desarrollo para agentes](AGENTS.md)
@@ -98,6 +98,14 @@ Cuando estén instaladas las dependencias:
 
 Se abren dos ventanas, Camera y Meme. La primera muestra los landmarks y el diagnóstico, y el programa genera `flow_debug_log.csv`. Pulsar `q` o `Esc` para salir.
 
+En Windows, ambos prototipos abren la cámara mediante DirectShow y solicitan 1280 × 720, 30 FPS y MJPEG, parámetros utilizados por OBS para la webcam de prueba. La opción `--camera` permite elegir el índice de captura. En el equipo de prueba, el índice 0 correspondía a `USB Video` y entregaba fotogramas negros; el índice 1 correspondía a `UVC Camera` y se verificaron 20 fotogramas con imagen válida en las ventanas del detector. Para seleccionar esa webcam:
+
+```powershell
+.\.venv\Scripts\python.exe gesture_meme.py --camera 1
+```
+
+Los índices pueden variar al conectar o retirar dispositivos. La selección automática de backend y Media Foundation se bloqueaban en la prueba inicial.
+
 ### Probar la salida hacia OBS
 
 1. Cerrar el detector anterior para liberar la webcam.
@@ -108,11 +116,13 @@ Se abren dos ventanas, Camera y Meme. La primera muestra los landmarks y el diag
    .\.venv\Scripts\python.exe obs_overlay.py
    ```
 
+   También admite `--camera 1` para utilizar la webcam del ejemplo anterior.
+
 4. Identificar el dispositivo que imprime el programa y añadirlo en OBS como dispositivo de captura de video.
 5. Probar varios gestos y verificar que OBS recibe la composición.
 6. Detener con `Ctrl+C` y comprobar que la webcam queda disponible.
 
-El prototipo publica la imagen de la webcam con una superposición. El meme se dibuja mientras el estado facial sigue vigente. El objetivo del MVP es ofrecer además salida de solo contenido, seleccionable y configurable. Pyvirtualcam necesita un controlador compatible instalado en el sistema; la integración real con OBS está pendiente de prueba.
+El prototipo publica la imagen de la webcam con una superposición. El meme se dibuja mientras el estado facial sigue vigente. El objetivo del MVP es ofrecer además salida de solo contenido, seleccionable y configurable. Pyvirtualcam necesita un controlador compatible instalado en el sistema. El usuario confirmó la integración con OBS en Windows y el registro local de OBS mostró `OBS Virtual Camera` a 1280 × 720, 30 FPS, formato NV12. La validación de otros controladores está pendiente.
 
 ### Comprobaciones estáticas
 
@@ -121,7 +131,7 @@ python -c "import ast,pathlib; [ast.parse(p.read_text(encoding='utf-8')) for p i
 Get-Content -Raw app.js | node --input-type=module --check
 ```
 
-La revisión inicial comprobó la sintaxis de los dos scripts Python y del módulo JavaScript, la existencia de los dos modelos y la de todos los recursos referenciados por Python. Durante la configuración del entorno se importaron ambos scripts, se ejecutaron ambos modelos con un fotograma sintético vacío (resultado `default`), se verificó el flujo óptico y se decodificaron los recursos de imagen y MOV. La webcam física, la cámara virtual y OBS siguen pendientes de prueba. Tampoco existe todavía una suite de pruebas automatizadas del proyecto.
+La revisión inicial comprobó la sintaxis de los dos scripts Python y del módulo JavaScript, la existencia de los dos modelos y la de todos los recursos referenciados por Python. Durante la configuración del entorno se importaron ambos scripts, se ejecutaron ambos modelos con un fotograma sintético vacío (resultado `default`), se verificó el flujo óptico y se decodificaron los recursos de imagen y MOV. La captura de la webcam física con DirectShow y el ciclo de visualización se verificaron; el usuario confirmó manualmente la detección y la recepción de la salida en OBS. Se omitió la medición inicial de rendimiento. La validación de sesiones prolongadas y la incorporación de pruebas automatizadas quedan para fases posteriores.
 
 ## Hallazgos de la auditoría inicial
 
@@ -129,7 +139,7 @@ La revisión inicial comprobó la sintaxis de los dos scripts Python y del módu
 | --- | --- |
 | Dependencias | Instalación y pruebas básicas correctas con Python 3.13.3 en `.venv`. Se eliminó la segunda distribución de OpenCV del archivo de requisitos. |
 | Reconocimiento | Las reglas están acopladas a los resultados de MediaPipe. Falta el registro de muestras, el clasificador personalizado y su rechazo de gestos desconocidos. |
-| Captura y salida | Cámara `0`, resolución y FPS definidos en código. Hay un bucle único de captura, detección, composición y publicación; revisar errores y liberación de recursos, incluido el arranque y la desconexión. |
+| Captura y salida | Selección de índice mediante `--camera`, resolución y FPS definidos en código. Hay un bucle único de captura, detección, composición y publicación; revisar errores y liberación de recursos, incluido el arranque y la desconexión. |
 | Rendimiento | No hay medición de latencia, CPU, memoria ni FPS efectivos en Windows. |
 | Web | Descarga dependencias y modelos al iniciar y referencia `memes/crashout cat .jpg`, archivo ausente. Es una implementación distinta de las reglas Python. |
 | Android | Usa SDK 35 y Java 17 según Gradle. Su [registro de desarrollo](androidVersion/DEVELOPMENT_LOG.md) informa una compilación anterior exitosa y un fallo al conceder permiso de cámara. El código genera vista previa mediante `ProcessedFrameSink`; el cálculo de yaw actualmente se fija en cero. La salida virtual y el comportamiento en un dispositivo siguen pendientes. |
@@ -140,8 +150,8 @@ La revisión inicial comprobó la sintaxis de los dos scripts Python y del módu
 
 | Fase | Entregable |
 | --- | --- |
-| 0 — Auditoría y referencia (en curso) | Webcam → reconocimiento → cámara virtual → OBS probado en Windows. |
-| 1 — Motor modular | Proceso independiente de la UI con salida de solo contenido y apagado controlado. |
+| 0 — Auditoría y referencia (completada) | Webcam → reconocimiento → cámara virtual → OBS probado en Windows. |
+| 1 — Motor modular (siguiente) | Proceso independiente de la UI con salida de solo contenido y apagado controlado. |
 | 2 — Reconocimiento personalizado | Registrar y reconocer al menos tres gestos nuevos con ejemplos. |
 | 3 — Paquetes | Persistencia local, cambio en caliente e importación/exportación. |
 | 4 — Aplicación de escritorio | Panel principal, editor, biblioteca y bandeja del sistema. |

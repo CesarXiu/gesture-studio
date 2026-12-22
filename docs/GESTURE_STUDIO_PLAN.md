@@ -82,6 +82,46 @@ No fijar versiones de bibliotecas hasta verificar la compatibilidad de Python, M
 
 PySide6 es una propuesta, no un requisito definitivo. Si se elige React + TypeScript para la UI, mantener el motor Python separado y usar un canal IPC local con contratos tipados; evaluar Electron o Tauri solo después de validar la cámara virtual. No introducir un servidor HTTP ni una arquitectura distribuida si no aportan valor.
 
+### 4.2 Configuración compartida entre motor e interfaz
+
+Desde la Fase 1, definir un modelo tipado `AppSettings` y un servicio de configuración que permita cargar, validar y guardar ajustes. El motor recibirá una configuración validada al iniciar una sesión, independientemente de cómo la haya editado el usuario.
+
+La configuración se persistirá en un archivo JSON local, ubicado en `%LOCALAPPDATA%\GestureStudio\settings.json` en Windows, con valores predeterminados y versión de esquema. Escribirlo de forma atómica y comunicar los errores de lectura o validación. En la Fase 3, SQLite se utilizará para paquetes, gestos y recursos. Los ajustes de aplicación podrán seguir utilizando JSON a través del mismo contrato de configuración.
+
+Ejemplo del archivo y la configuración conocida del equipo de prueba:
+
+```json
+{
+  "schemaVersion": 1,
+  "input": {
+    "deviceIndex": 1,
+    "backend": "dshow",
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "fourcc": "MJPG",
+    "mirror": true
+  },
+  "output": {
+    "backend": "obs",
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "mode": "content_only",
+    "backgroundColor": "#000000"
+  }
+}
+```
+
+El nombre y el identificador del dispositivo físico se conservarán si el backend permite obtenerlos. El índice anterior corresponde al equipo de prueba y puede cambiar al conectar o desconectar dispositivos. Los valores generales y los backends disponibles se validarán durante la implementación.
+
+- El motor expondrá las operaciones de consultar dispositivos y capacidades disponibles, consultar y validar ajustes, iniciar y detener una sesión, y consultar su estado o errores. El adaptador de captura será responsable de identificar los dispositivos, y el de salida informará los backends y dispositivos compatibles que pueda detectar.
+- En la Fase 1, una herramienta de consola podrá listar dispositivos, editar o seleccionar el archivo de configuración e iniciar el motor con esos ajustes. También se podrá editar el JSON directamente.
+- En la Fase 4, los selectores y formularios de la aplicación de escritorio utilizarán el mismo servicio y las mismas operaciones, con validaciones idénticas. La interfaz podrá mostrar nombres de dispositivos, resoluciones y FPS disponibles y comunicar errores de apertura o incompatibilidad.
+- Los cambios de dispositivo, resolución, FPS o formato se aplicarán al iniciar una nueva sesión de video. Los cambios compatibles con la sesión activa, como seleccionar un paquete, se aplicarán mediante las operaciones del motor previstas para fases posteriores.
+
+Los ajustes de captura y salida serán independientes. Así se podrá detectar desde una webcam a una resolución y publicar el contenido en otra, conservando un formato constante durante cada sesión de salida.
+
 ## 5. Motor de reconocimiento
 
 ### 5.1 Seguimiento y formación de características
@@ -300,20 +340,21 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 
 ## 11. Roadmap de implementación
 
-### Fase 0 — Auditoría y ejecución de referencia
+### Fase 0 — Auditoría y ejecución de referencia (completada)
 - [x] Revisar código, dependencias, estructura de gestos, modelos y archivos multimedia existentes.
 - [x] Configurar `.venv` con Python 3.13.3 en Windows, instalar requisitos y verificar importaciones, modelos con fotograma sintético y carga multimedia.
 - [ ] Revisar licencia y permisos del código, modelos y recursos antes de distribuir modificaciones (omitido por indicación del usuario en esta etapa).
-- [ ] Reproducir la detección original en Windows y documentar cómo ejecutarla.
-- [ ] Probar la salida de obs_overlay.py como dispositivo de captura en OBS.
-- [ ] Medir CPU, FPS y latencia iniciales como referencia.
+- [x] Reproducir la detección original en Windows y documentar cómo ejecutarla. El usuario confirmó la prueba con `--camera 1`.
+- [x] Probar la salida de obs_overlay.py como dispositivo de captura en OBS. Confirmación manual del usuario; OBS registró la fuente `OBS Virtual Camera` a 1280 × 720, 30 FPS y NV12.
+- Medir CPU, FPS y latencia iniciales como referencia (omitido por decisión del usuario).
 
 **Criterio de salida:** existe una prueba funcional de webcam → reconocimiento → cámara virtual → OBS.
 
 ### Fase 1 — Motor modular y salida
 - [ ] Extraer captura, tracking, reconocimiento por reglas, renderizado y adaptador de salida.
 - [ ] Implementar modo solo contenido y recurso neutral.
-- [ ] Incorporar configuración de cámara, backend, resolución y FPS.
+- [ ] Implementar el modelo `AppSettings`, el servicio de configuración JSON y las operaciones de dispositivos y estado de sesión descritas en la sección 4.2.
+- [ ] Exponer dichas operaciones mediante una herramienta de consola para configurar y probar el motor antes de la UI.
 - [ ] Implementar ejecución sin interfaz y apagado controlado.
 - [ ] Añadir pruebas de contratos y manejo de errores.
 
@@ -339,7 +380,7 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 ### Fase 4 — Aplicación de escritorio
 - [ ] Construir panel principal, gestor de paquetes y editor.
 - [ ] Integrar registro visual y biblioteca multimedia.
-- [ ] Agregar ajustes, diagnóstico y bandeja.
+- [ ] Agregar ajustes, diagnóstico y bandeja utilizando el servicio y los contratos de configuración implementados en la Fase 1.
 - [ ] Probar minimización, cambio de paquete y recuperación ante desconexión.
 
 **Criterio de salida del MVP:** un usuario puede instalar/configurar la aplicación, registrar un gesto, asociarle una imagen, seleccionar un paquete y utilizarlo en OBS en segundo plano sin modificar código.
@@ -384,7 +425,7 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 ## 14. Decisiones abiertas
 
 - Confirmar si el repositorio de referencia admite legalmente la reutilización y distribución prevista. Si no existe licencia o autorización suficiente, desarrollar una implementación independiente y usar recursos propios o autorizados.
-- Validar el backend de salida para Windows y el flujo real de OBS; no se han ejecutado pruebas en este documento.
+- El flujo real de OBS está validado por el usuario en Windows con `OBS Virtual Camera`. Queda pendiente evaluar otros backends de salida y documentar el rendimiento.
 - Elegir definitivamente la tecnología de UI después de validar el motor. PySide6 es la recomendación inicial por simplicidad, no un compromiso irreversible.
 - Determinar si se necesita reconocimiento facial personalizado desde el MVP; se ha priorizado el registro estático de manos.
 - Medir la precisión y el consumo del clasificador antes de elegir hiperparámetros, cantidades de muestras y FPS definitivos.

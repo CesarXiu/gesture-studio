@@ -89,7 +89,7 @@ def overlay_rgba_with_border(background, overlay_rgba, align_right=True):
     return background
 
 
-def main():
+def main(camera_index=0):
     hand_landmarker = gm.HandLandmarker.create_from_options(
         gm.HandLandmarkerOptions(
             base_options=gm.BaseOptions(model_asset_path=str(gm.MODELS / "hand_landmarker.task")),
@@ -122,12 +122,7 @@ def main():
             vframe = cv2.cvtColor(vframe, cv2.COLOR_BGR2BGRA)
         return vframe if ok else None
 
-    cap = cv2.VideoCapture(0)
-    if not cap.isOpened():
-        raise RuntimeError("Could not open webcam (index 0)")
-
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+    cap = gm.open_webcam(camera_index, width=1280, height=720)
 
     vcam_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     vcam_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -221,4 +216,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(gm.parse_camera_index())

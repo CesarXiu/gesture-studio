@@ -35,8 +35,10 @@ SPIN_FLOW_SCORE_THRESHOLD below.
 Press q or ESC to quit.
 """
 
+import argparse
 import math
 import random
+import sys
 import time
 from pathlib import Path
 
@@ -483,7 +485,38 @@ def fit_to_height(img, height):
     return cv2.resize(img, (int(w * scale), height))
 
 
-def main():
+def open_webcam(index=0, width=None, height=None):
+    # DirectShow avoids the Media Foundation startup hang observed on Windows.
+    backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY
+    backend_name = "DirectShow" if backend == cv2.CAP_DSHOW else "automatic"
+    print(f"Opening webcam (index {index}, {backend_name})...", flush=True)
+    cap = cv2.VideoCapture(index, backend)
+    if not cap.isOpened():
+        cap.release()
+        raise RuntimeError(f"Could not open webcam (index {index}, {backend_name})")
+    if backend == cv2.CAP_DSHOW:
+        width = width or 1280
+        height = height or 720
+    if width is not None:
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+    if height is not None:
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+    if backend == cv2.CAP_DSHOW:
+        cap.set(cv2.CAP_PROP_FPS, 30)
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    print(f"Webcam opened: {width}x{height}.", flush=True)
+    return cap
+
+
+def parse_camera_index():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--camera", type=int, default=0, help="Input camera index (default: 0)")
+    return parser.parse_args().camera
+
+
+def main(camera_index=0):
     hand_landmarker = HandLandmarker.create_from_options(
         HandLandmarkerOptions(
             base_options=BaseOptions(model_asset_path=str(MODELS / "hand_landmarker.task")),
@@ -520,9 +553,7 @@ def main():
             ok, vframe = spin_video_cap.read()
         return vframe
 
-    cap = cv2.VideoCapture(0)
-    if not cap.isOpened():
-        raise RuntimeError("Could not open webcam (index 0)")
+    cap = open_webcam(camera_index)
 
     cv2.namedWindow("Camera")
     cv2.namedWindow("Meme")
@@ -601,6 +632,8 @@ def main():
             key = cv2.waitKey(1) & 0xFF
             if key == ord("q") or key == 27:
                 break
+    except KeyboardInterrupt:
+        pass
     finally:
         cap.release()
         spin_video_cap.release()
@@ -611,4 +644,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(parse_camera_index())
