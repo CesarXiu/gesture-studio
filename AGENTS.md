@@ -4,15 +4,15 @@
 
 - Leer [README.md](README.md) y [docs/GESTURE_STUDIO_PLAN.md](docs/GESTURE_STUDIO_PLAN.md) antes de implementar cambios. El plan contiene la visión, criterios de aceptación, decisiones abiertas y roadmap.
 - El producto objetivo es una aplicación Windows 10/11, local y configurable, con reconocimiento personalizado de gestos y salida mediante cámara virtual hacia OBS.
-- Las fases 0 y 1 están completadas; la 2 (perfiles y gestos por ejemplos) y la 4 (aplicación de escritorio PySide6) están implementadas y pendientes de la prueba del usuario. La fase 3 (exportar/importar y migraciones) está aplazada por decisión del usuario. Mantener operativos `studio_app.py`, `studio.py` y los prototipos. Mantener operativos `studio.py` y los prototipos Python con OBS.
+- Las fases 0 y 1 están completadas; la 2 (perfiles y gestos por ejemplos) y la 4 (aplicación de escritorio PySide6 + QML) están implementadas y pendientes de la prueba del usuario. La fase 3 (exportar/importar y migraciones) está aplazada por decisión del usuario. Mantener operativos `studio_app.py`, `studio.py` y los prototipos. Mantener operativos `studio.py` y los prototipos Python con OBS.
 - El reconocimiento por ejemplos de una o dos manos, el contenido estático y un único perfil activo definen el alcance del MVP. Los gestos y las imágenes son globales; un perfil asigna como máximo una imagen por gesto y una imagen puede repetirse entre gestos y perfiles. Las funcionalidades avanzadas pertenecen a fases posteriores.
 
 ## Mapa del repositorio
 
 - `src/gesture_studio/`: motor modular. `settings` (`AppSettings`, `SettingsService`), `capture` (`open_camera`, `probe_devices`, `CameraWorker`), `tracking` (`MediaPipeTracker`), `rules` (geometría, flujo óptico y `GestureState`), `recognition` (`Recognizer`, `GestureStabilizer`), `catalog` (gestos, imágenes y perfil iniciales; `GESTURE_MEMES` de los prototipos), `library` (`Library`, `LibraryService`, `ResolvedProfile`, `Sample`; `library.json` + `media/`), `features` (vector versionado, `observe`, `hand_vector`, `pair_vector`), `examples` (`ExampleClassifier`, `Match`), `registration` (`SampleRecorder`, reutilizable por la UI), `live` (ventanas de consola `gestures record/test`), `rendering` (`ContentCache`, `Renderer`, `overlay_rgba_with_border`), `output` (`VideoOutput`, `VirtualCamOutput`, `PreviewWindowOutput`), `engine` (`Engine`, `EngineStatus`) y `cli`.
-- `src/gesture_studio/ui/`: aplicación de escritorio. `app` (arranque, instancia única, registro en archivo), `controller` (`EngineController`, único dueño del `Engine`), `main_window` (navegación y bandeja), páginas `dashboard`, `gestures`, `images`, `profiles`, `settings_page`, `recording` (`CaptureWidget`, `NewGestureWizard`, `RecordDialog`, `ImagePicker`), `common` (tema, conversiones, `run_async`) y `autostart`.
+- `src/gesture_studio/ui/`: aplicación de escritorio en PySide6 + QML. `app` (arranque, instancia única, registro, `--dev` con recarga de QML y reinicio ante cambios `.py`), `controller` (`EngineController`, único dueño del `Engine`), `backend` (`Backend`, objeto `backend` de QML: estado, biblioteca, ajustes y acciones como slots; las validaciones siguen en el motor), `session` (`CaptureSession`: captura guiada y prueba en vivo), `providers` (imágenes `image://frames|media|probe`), `tray` (bandeja), `about` (textos de «Acerca de»), `common` (colores de marca, conversiones, icono, `run_async`), `autostart` y `qml/` (`Main.qml`, `Theme.qml` singleton con la paleta del logo, páginas `*Page.qml`, diálogos y componentes; todos registrados en `qml/qmldir`).
 - `studio_app.py`: lanzador de la aplicación de escritorio. `studio.py`: lanzador de la consola del motor (ambos añaden `src` a `sys.path`).
-- `assets/`: icono de la aplicación (`gesture-studio.ico` y PNG de 16 a 512 px), generado desde `draw_lion` en `ui/common.py` con `tools/export_icon.py`. Regenerarlo si cambia el dibujo.
+- `assets/`: logo de la aplicación. `logo.png` (1024 px, fondo transparente) es la fuente: la UI lo carga para la ventana y la bandeja (con punto de estado) y `tools/export_icon.py` genera `gesture-studio.ico` y los PNG de 16 a 512 px. Regenerarlos si cambia el logo.
 - `gesture_meme.py`: prototipo con ventanas OpenCV; importa reglas y catálogo del paquete. Punto de entrada `main()`.
 - `obs_overlay.py`: prototipo que publica webcam + meme con pyvirtualcam; importa `gesture_meme` y el renderizado del paquete. Punto de entrada `main()`.
 - `models/`: modelos `.task` de MediaPipe. `memes/`: catálogo multimedia heredado; algunos nombres contienen espacios finales antes de la extensión.
@@ -53,6 +53,7 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe gesture_meme.py
 .\.venv\Scripts\python.exe obs_overlay.py
 .\.venv\Scripts\pythonw.exe studio_app.py
+.\.venv\Scripts\python.exe studio_app.py --dev
 .\.venv\Scripts\python.exe studio.py devices
 .\.venv\Scripts\python.exe studio.py run --camera 1
 ```

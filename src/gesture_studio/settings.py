@@ -74,6 +74,12 @@ class AppPreferences:
     startEngineOnLaunch: bool = False   # start the session when the app opens
     closeToTray: bool = True            # closing the window keeps the engine running
     launchAtLogin: bool = False         # start with Windows (current user)
+    setupDone: bool = False             # first-run assistant completed
+    sidebarWidth: int = 248             # side menu width in px; 80 = icons only
+    streamerMode: str = "off"          # off, auto, always
+    obsPort: int = 4455
+    obsPassword: str = ""
+    showPerformance: bool = False
 
 
 SECTIONS = ("input", "output", "detection", "app")
@@ -173,8 +179,13 @@ class AppSettings:
         check_int("detection.fps", d.fps, 1, 120)
         check_int("detection.stableFrames", d.stableFrames, 1, 120)
         check_int("detection.neutralFallbackMs", d.neutralFallbackMs, 0, 60000)
+        check_int("app.sidebarWidth", self.app.sidebarWidth, 80, 360)
+        check_choice("app.streamerMode", self.app.streamerMode, ("off", "auto", "always"))
+        check_int("app.obsPort", self.app.obsPort, 1, 65535)
+        if not isinstance(self.app.obsPassword, str):
+            p.append("app.obsPassword must be a string")
 
-        for key in ("startMinimized", "startEngineOnLaunch", "closeToTray", "launchAtLogin"):
+        for key in ("startMinimized", "startEngineOnLaunch", "closeToTray", "launchAtLogin", "setupDone", "showPerformance"):
             if not isinstance(getattr(self.app, key), bool):
                 p.append(f"app.{key} must be true or false")
         return p

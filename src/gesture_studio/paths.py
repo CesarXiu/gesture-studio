@@ -8,6 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODELS = ROOT / "models"
 MEMES = ROOT / "memes"
+ASSETS = ROOT / "assets"
+LOGO = ASSETS / "logo.png"
 
 HAND_MODEL = MODELS / "hand_landmarker.task"
 FACE_MODEL = MODELS / "face_landmarker.task"

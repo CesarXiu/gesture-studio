@@ -73,7 +73,7 @@ flowchart TD
 | Seguimiento | MediaPipe Tasks | Obtención de puntos de referencia de manos y rostro |
 | Reconocimiento personalizado | Clasificador local por ejemplos | Permitir registrar gestos sin entrenar una red neuronal desde cero |
 | Salida de video | pyvirtualcam + controlador compatible | Separar la publicación de video del detector |
-| Interfaz | PySide6 / Qt | Escritorio, vista previa, bandeja y empaquetado en una misma tecnología |
+| Interfaz | PySide6 / Qt Quick (QML) | Escritorio, vista previa, bandeja y empaquetado en una misma tecnología; QML permite recarga en vivo durante el desarrollo |
 | Persistencia | SQLite + archivos multimedia locales | Simplicidad, relaciones entre entidades y funcionamiento sin conexión |
 | Pruebas | pytest | Pruebas del reconocimiento, persistencia y ciclo de vida |
 | Empaquetado futuro | PyInstaller, sujeto a validación | Distribución de escritorio sin exigir Python al usuario final |
@@ -252,6 +252,10 @@ OBS deberá poder añadir Gesture Studio como dispositivo de captura y recibir l
 
 Diseño de escritorio original, orientado a una configuración rápida y a la ejecución en segundo plano.
 
+**Modo streamer y rendimiento:** la UI permite cubrir las vistas de cámara manualmente o mediante OBS WebSocket local, consultando las fuentes activas de la escena de programa y los monitores de la ventana. Un estado desconocido o una desconexión mantiene la vista cubierta. La salida virtual conserva su configuración. La opción de rendimiento muestra CPU y RAM del proceso tanto en la ventana como en la bandeja; las mediciones son informativas y se actualizan cada segundo.
+
+**Ejecución en bandeja:** destruir el motor QML y sus proveedores de imágenes al cerrar la ventana hacia la bandeja; conservar el controlador, el motor de reconocimiento, el perfil y los ajustes. Al restaurar, construir una nueva interfaz dentro del mismo proceso. Preservar temporalmente la interfaz cuando exista un diálogo de edición o registro activo para evitar perder cambios en curso.
+
 ### Panel principal
 
 - Vista previa opcional de la cámara física y de la salida procesada.
@@ -401,6 +405,10 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 
 **Resultados (2026-12-22):** con Qt sin pantalla y dispositivos simulados se recorrieron todas las páginas, el asistente creó un gesto con 20 ejemplos en ~15 s, lo reconoció en la prueba en vivo y lo asignó a una imagen; el motor lo aplicó en caliente; cambio de perfil desde el menú de la bandeja. En Windows: arranque minimizado en la bandeja e instancia única (la segunda termina y muestra la primera). Con hardware: la UI con webcam índice 1 y OBS Virtual Camera mostró ambas vistas previas a ~30 fps de captura/salida y liberó la webcam al detener. Pendiente: prueba del usuario, prueba con OBS minimizado durante un juego y empaquetado (fase 5).
 
+**Decisión (2026-12-22, rediseño):** a petición del usuario la interfaz pasa de Qt Widgets a Qt Quick/QML (mismo PySide6, sin dependencias nuevas): diseño por tarjetas y más amigable, marca con los colores del logo (morado #8a3dee, naranja #f26a0c/#e4501a, amarillo #ffc542, marino #1b1b3d), asistente de primera configuración (detección de cámaras con foto y propuesta de la que da imagen, comprobación de la cámara virtual de OBS, preferencias de inicio; `app.setupDone`), ajustes simples con sección «Avanzado» y guardado automático, página «Acerca de» con nombre, logo y dedicatoria (texto pendiente del usuario, en `ui/about.py`) y modo `--dev` con recarga de QML al guardar. Python expone el estado y las acciones mediante `ui/backend.py`; el motor, el controlador y las validaciones no cambian. La integración con perfiles/escenas de OBS (obs-websocket) se deja para una ronda posterior por decisión del usuario.
+
+**Resultados del rediseño (2026-12-22):** con Qt sin pantalla y cámara/motor simulados se revisaron capturas del asistente (elige la cámara con imagen y descarta la negra), las seis páginas y los diálogos; el flujo de nuevo gesto capturó 20 ejemplos en ~18 s, guardó el gesto, asignó la imagen, renombró, cambió la sensibilidad y lo eliminó; los ajustes se validan con `AppSettings` (un FPS de 999 se rechaza). En `--dev`, editar un `.qml` recargó la ventana conservando la página y editar un `.py` pidió el reinicio. Pendiente: prueba del usuario con su webcam y OBS en la nueva interfaz.
+
 **Criterio de salida del MVP:** un usuario puede instalar/configurar la aplicación, registrar un gesto, asociarle una imagen, seleccionar un perfil y utilizarlo en OBS en segundo plano sin modificar código.
 
 ### Fase 5 — Estabilización y distribución
@@ -444,6 +452,6 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 
 - Confirmar si el repositorio de referencia admite legalmente la reutilización y distribución prevista. Si no existe licencia o autorización suficiente, desarrollar una implementación independiente y usar recursos propios o autorizados.
 - El flujo real de OBS está validado por el usuario en Windows con `OBS Virtual Camera`. Queda pendiente evaluar otros backends de salida y documentar el rendimiento.
-- Elegir definitivamente la tecnología de UI después de validar el motor. PySide6 es la recomendación inicial por simplicidad, no un compromiso irreversible.
+- Tecnología de UI: decidido PySide6 + QML (2026-12-22). Pendiente: integración con OBS (cambiar de perfil según escena o perfil de OBS vía obs-websocket).
 - Determinar si se necesita reconocimiento facial personalizado desde el MVP; se ha priorizado el registro estático de manos.
 - Medir la precisión y el consumo del clasificador antes de elegir hiperparámetros, cantidades de muestras y FPS definitivos.

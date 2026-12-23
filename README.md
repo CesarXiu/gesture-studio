@@ -2,23 +2,34 @@
 
 Aplicación de escritorio en desarrollo para Windows 10/11. Su objetivo es permitir que una persona registre sus propios gestos mediante una webcam, los asocie a contenido multimedia y publique el resultado como cámara virtual para OBS, incluso con la interfaz minimizada.
 
-**Estado actual:** fase 4 implementada: aplicación de escritorio (`studio_app.py`) con panel, gestos propios por ejemplos, imágenes, perfiles, ajustes y bandeja del sistema sobre el motor modular `src/gesture_studio/`. La fase 3 (exportar/importar y migraciones) se aplazó por decisión del usuario. Las pruebas unitarias también están aplazadas. Pendiente: la prueba del usuario con la interfaz y sus propios gestos.
+**Estado actual:** fase 4 implementada: aplicación de escritorio (`studio_app.py`, PySide6 + QML) con asistente de primera configuración, inicio, gestos propios por ejemplos, imágenes, perfiles, ajustes, «Acerca de» y bandeja del sistema sobre el motor modular `src/gesture_studio/`. La fase 3 (exportar/importar y migraciones) se aplazó por decisión del usuario. Las pruebas unitarias también están aplazadas. Pendiente: la prueba del usuario con la interfaz y sus propios gestos.
 
 ## Abrir la aplicación
 
 ```powershell
 .\.venv\Scripts\pythonw.exe studio_app.py          # sin ventana de consola
 .\.venv\Scripts\python.exe studio_app.py           # con consola (muestra el registro)
+.\.venv\Scripts\python.exe studio_app.py --dev     # desarrollo: recarga al guardar
 ```
 
-1. **Ajustes → Buscar cámaras**: elige la webcam que muestra tu imagen y pulsa **Guardar**.
-2. **Panel → Iniciar**. En OBS añade un «Dispositivo de captura de vídeo» con **OBS Virtual Camera** (sin pulsar «Iniciar cámara virtual» en OBS).
-3. **Gestos → + Nuevo gesto**: nombre, una o dos manos, captura guiada de 20 ejemplos, prueba en vivo y elección de imagen.
-4. **Perfiles**: qué imagen muestra cada gesto en cada perfil y la imagen neutral. El perfil activo se cambia desde el Panel o desde el icono de la bandeja sin cortar OBS.
+La primera vez se abre un asistente: busca las cámaras y propone la que da imagen, comprueba la cámara virtual de OBS y deja la app lista para detectar. Después:
 
-Cerrar la ventana la deja funcionando en la bandeja (configurable). **Salir** en el menú de la bandeja detiene el motor y libera la webcam. Solo puede haber una instancia abierta: abrirla de nuevo trae la ventana existente al frente. Opciones en Ajustes → Aplicación: abrir minimizado, iniciar el motor al abrir e iniciar con Windows (entrada en `HKCU\...\Run`). El registro de eventos se guarda en `%LOCALAPPDATA%\GestureStudio\gesture-studio.log`. `--minimized`, `--config` y `--data-dir` funcionan como en la consola.
+1. **Iniciar** (barra lateral, bajo el nombre; siempre visible). La barra lateral cambia de ancho arrastrando su borde derecho (por debajo de cierto ancho se queda en solo iconos; doble clic alterna) y lo recuerda al reabrir; contraída, el botón redondo muestra el estado con un anillo de color. En OBS añade un «Dispositivo de captura de vídeo» con **OBS Virtual Camera** (sin pulsar «Iniciar cámara virtual» en OBS).
+   **Inicio** es la vista para el directo: selector de perfil (con «+» para crear uno nuevo copiando el actual) y los gestos e imágenes del perfil activo (la tarjeta del gesto detectado se ilumina y tocar una cambia su imagen), «Lo que ve OBS», tu cámara en pequeño y «Conexión» con «Recargar» (reabre cámara y salida), «Probar OBS» y «Cambiar» (cámara).
+2. **Gestos**: toca un gesto para cambiar su imagen, desactivarlo o, si es propio, ajustar su sensibilidad y grabar más ejemplos. **Nuevo gesto**: nombre, una o dos manos, captura guiada de 20 ejemplos, prueba en vivo y elección de imagen. **Poses a ignorar** graba ejemplos negativos.
+3. **Imágenes**: añadir, renombrar y eliminar (indica dónde se usa cada una).
+4. **Perfiles**: tarjetas de perfil (activar, duplicar, renombrar, eliminar) y la imagen de cada gesto y la neutral en el perfil elegido. El perfil activo también se cambia desde Inicio o desde la bandeja sin cortar OBS.
+5. **Ajustes**: cámara (con foto de cada una), qué se envía a OBS, color de fondo y comportamiento de la app; los valores técnicos están en «Avanzado». Los cambios se guardan solos; si afectan a la sesión en marcha aparece «Reiniciar ahora».
 
-El icono (león con melena morada) se dibuja por código en `ui/common.py`; la versión en archivo para accesos directos e instalador está en `assets/gesture-studio.ico` y se regenera con `.\.venv\Scripts\python.exe tools\export_icon.py`.
+   **Modo streamer** permite ocultar las vistas de la webcam (incluida la vista de salida si incluye la cámara) sin detener la detección ni cambiar la publicación hacia OBS. «Siempre activo» oculta las vistas; «Automático» consulta la escena de programa de OBS, sus fuentes habilitadas, grupos y monitores capturados. Para el automático, activa el servidor en OBS → Herramientas → Configuración del servidor WebSocket, e indica el puerto (4455 por defecto) y contraseña en Gesture Studio. La conexión es local (`127.0.0.1`); los ajustes se guardan en el archivo JSON local. Si OBS no responde o el monitor no puede identificarse, la vista queda cubierta. Las transiciones de escena pueden introducir un breve retraso en el modo automático.
+
+   **Aplicación → Mostrar rendimiento** activa la etiqueta flotante con CPU (porcentaje de la capacidad de los procesadores lógicos) y memoria RAM residente del proceso de Gesture Studio. Los valores se actualizan cada segundo y aparecen también al pasar el puntero sobre el icono de la bandeja y en su menú contextual al abrirlo.
+
+Con `--dev`, guardar un archivo `.qml` (`src/gesture_studio/ui/qml/`) recarga la ventana en el acto sin detener el motor, y guardar un `.py` reinicia la aplicación.
+
+Cerrar la ventana la deja funcionando en la bandeja (configurable) y libera la interfaz QML, sus imágenes y sus previsualizaciones de cámara. El motor y el perfil activo siguen funcionando; abrirla desde la bandeja reconstruye la ventana con la página y la configuración actuales. Si hay un editor o asistente abierto, la ventana se conserva temporalmente para que puedas terminar la edición. **Salir** en el menú de la bandeja detiene el motor y libera la webcam. Solo puede haber una instancia abierta: abrirla de nuevo restaura la interfaz del proceso existente. Opciones en Ajustes → Aplicación: abrir minimizada (sin cargar la interfaz), empezar a detectar al abrir e iniciar con Windows (entrada en `HKCU\...\Run`). El registro de eventos se guarda en `%LOCALAPPDATA%\GestureStudio\gesture-studio.log`. `--minimized`, `--config` y `--data-dir` funcionan como en la consola.
+
+El logo está en `assets/logo.png`; la app lo usa en la ventana, la bandeja y «Acerca de», y sus colores definen el tema (`ui/qml/Theme.qml`). Los textos de «Acerca de» se editan en `src/gesture_studio/ui/about.py`. Para accesos directos e instalador se usa `assets/gesture-studio.ico`. Si cambias el logo, reemplaza `logo.png` y ejecuta `.\.venv\Scripts\python.exe tools\export_icon.py`.
 
 La consola `studio.py` sigue disponible y usa los mismos archivos; no ejecutes `studio.py run` y la aplicación con el motor iniciado a la vez (compiten por la webcam).
 
