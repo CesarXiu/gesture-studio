@@ -187,7 +187,109 @@ Estos valores son objetivos de evaluación. La arquitectura de procesos separado
 
 Los ahorros potenciales pueden solaparse entre sí, en especial las estrategias de reducción de resolución y tamaño de la caché. Cada cambio requiere una medición nueva con el mismo perfil, resolución, modo de salida y renderizador.
 
-## 7. Criterios para una implementación posterior
+## 7. Oportunidades adicionales detectadas al revisar el código
+
+Revisión posterior del código (23 de diciembre de 2026) a partir de los datos anteriores. Salvo donde se cita una medición de este documento, los ahorros son **estimaciones sin medir**. Cada punto requiere la misma medición antes y después que el resto.
+
+### 7.1. Renderizador de software para la interfaz QML
+
+La ventana usa el renderizador predeterminado de Qt en Windows (Direct3D 11 mediante RHI). Al abrirla se cargan en el proceso `d3d11`, `dxgi` y la parte del controlador gráfico que se ejecuta en modo usuario. Esas bibliotecas permanecen cargadas aunque se destruya el QQmlApplicationEngine, lo que es una explicación plausible de parte de los 82,4 MB que quedan tras cerrar la ventana (sección 5).
+
+La prueba previa con el renderizador de software obtuvo 445 MB con la ventana abierta y 422 MB cerrada, frente a 509,3 y 452,4 MB con el predeterminado (sección 1). Las muestras no son equivalentes, pero la diferencia apunta a un ahorro de **30 a 60 MB**.
+
+La interfaz consta de tarjetas, textos, una vista previa a 15 FPS y animaciones simples, sin efectos que necesiten GPU. El cambio es una línea en [app.py](../src/gesture_studio/ui/app.py) antes de crear la ventana: `QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.Software)`. Hay que validar la fluidez de las vistas previas y las animaciones, y el uso de CPU con la ventana abierta.
+
+### 7.2. Hilos del decodificador de video
+
+`VideoClip` en [rendering.py](../src/gesture_studio/rendering.py) abre los videos con `cv2.VideoCapture(path)`. FFmpeg utiliza por defecto un hilo de decodificación por procesador lógico y reserva buffers de fotograma por hilo. Esto coincide con los 12 hilos y 17,84 MB observados al abrir un único video (sección 3.2).
+
+Para memes de corta duración y baja resolución bastan uno o dos hilos: `cv2.VideoCapture(path, cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, 1])`. La opción está disponible en OpenCV 5.0.0 (comprobado). Además, cada fotograma decodificado se convierte a BGRA a la resolución original del archivo. Reducirlo una vez al tamaño de salida disminuiría la memoria y el trabajo de composición.
+
+Esta mejora es complementaria a la apertura diferida de la sección 6: la carga diferida evita el coste mientras el video no se usa y la limitación de hilos lo reduce mientras se reproduce. Hay que validar la reproducción continua y el tiempo del primer fotograma.
+
+### 7.3. Detección sobre un fotograma reducido
+
+[tracking.py](../src/gesture_studio/tracking.py) convierte el fotograma completo de la cámara a RGB (2,76 MB a 720p) y MediaPipe crea su propia copia de entrada. Internamente, los modelos trabajan a 192–256 px, por lo que la resolución de 720p apenas aporta información adicional al detector de palma.
+
+Reducir el fotograma a unos 640 px de ancho exclusivamente para la detección, conservando la cámara, la vista previa y el modo con webcam a la resolución configurada, recuperaría parte de lo medido al solicitar la cámara a 640 × 360 (−12,3 MB y −4,5 puntos de CPU, sección 4). Los landmarks son coordenadas normalizadas, así que el resto del motor no cambia. Hay que validar la precisión con manos pequeñas o alejadas.
+
+### 7.4. Resolución de cámara menor en modo de solo contenido
+
+En el modo `content_only` (predeterminado) la imagen de la webcam no se publica hacia OBS: solo alimenta la detección y la vista previa de la aplicación. Solicitar 640 × 360 en ese modo corresponde a la medición de la sección 4 (**−12,3 MB y −4,5 puntos de CPU**). Es alternativa o complemento de 7.3 y comparte su validación de precisión.
+
+### 7.5. Recorte del conjunto de trabajo al ocultar la ventana
+
+Llamar a `EmptyWorkingSet` (o `SetProcessWorkingSetSize(-1, -1)`) tras destruir la interfaz reduce el RSS que muestran el Administrador de tareas y el indicador de la aplicación. **No libera memoria comprometida**: Windows retira de la memoria física las páginas no utilizadas y las recupera si vuelven a accederse. Las páginas de MediaPipe volverían de inmediato porque se usan en cada fotograma; las de la interfaz y las bibliotecas gráficas no. Es una mejora de la cifra percibida y se debe documentar así si se aplica.
+
+### 7.6. Descartados
+
+- Modelos *lite* de MediaPipe: no hay variante `.task` más ligera para el detector de manos en uso.
+- Número de hilos internos de MediaPipe: la API de Python no permite configurarlo (los hilos pasaron de 43 a 114 al cargar ambos modelos).
+- Clasificador de ejemplos: 0,037 MB; no justifica cambios.
+
+### 7.7. Orden propuesto
+
+| Orden | Cambio | Origen | Ahorro esperado |
+| --- | --- | --- | --- |
+| 1 | Renderizador de software para QML | 7.1 | 30–60 MB abierta y cerrada (estimado a partir de la prueba previa) |
+| 1 | Videos diferidos y con un hilo de decodificación | 6 + 7.2 | Hasta 17,84 MB en reposo (medido) y menos durante la reproducción |
+| 1 | Caché de imágenes acotada y ajustada a la salida | 6 | Hasta 27,19 MB al inicio (calculado) |
+| 1 | Caché de miniaturas acotada y vaciada al cerrar | 6 | 5,04 MB (medido) |
+| 2 | Detección a resolución reducida o cámara 640 × 360 en solo contenido | 7.3 / 7.4 | ~12 MB y ~4,5 puntos de CPU (medido con cámara 640 × 360) |
+| 2 | Detector facial condicional | 6 | 36,3 MB (medido) |
+| 3 | Recorte del conjunto de trabajo al ocultar | 7.5 | Cifra visible, no memoria real |
+| 4 | Procesos separados | 6 | Hasta 82,4 MB tras usar la ventana (requiere prototipo) |
+
+Los cambios de orden 1 suman una estimación de **80 a 120 MB** menos con la ventana abierta, con solapamientos posibles. La cifra real se confirmará midiendo con la webcam y la cámara virtual reales, con la misma metodología de la sección 2.
+
+## 8. Implementación de los cambios de orden 1 (23 de diciembre de 2026)
+
+### 8.1. Cambios
+
+| Cambio | Archivo | Detalle |
+| --- | --- | --- |
+| Renderizador de software | [app.py](../src/gesture_studio/ui/app.py) | `QQuickWindow.setGraphicsApi(Software)` antes de crear la aplicación. `GESTURE_STUDIO_GPU=1` o `QT_QUICK_BACKEND` conservan el renderizador predeterminado. |
+| Videos bajo demanda | [rendering.py](../src/gesture_studio/rendering.py) | `ContentCache` solo comprueba que el video abre; `Renderer` abre el `VideoClip` al mostrarse su gesto y lo cierra al cambiar de imagen, de perfil o al detenerse. |
+| Un hilo de decodificación | [rendering.py](../src/gesture_studio/rendering.py) | `open_video` usa FFmpeg con `CAP_PROP_N_THREADS = 1` (con respaldo al backend por defecto). Los fotogramas se reducen al tamaño de salida, se mantienen en BGR y se copian sin mezcla alfa; se omite la conversión de fotogramas atrasados. |
+| Caché de imágenes acotada | [rendering.py](../src/gesture_studio/rendering.py), [engine.py](../src/gesture_studio/engine.py) | Imágenes reducidas (sin ampliar) a la salida; presupuesto de 48 MB con LRU; la neutral se carga primero y nunca se expulsa; las que no caben se decodifican al primer uso. Se siguen validando todos los archivos al cargar el perfil. La validación de `switch_profile` usa presupuesto 0. |
+| Miniaturas acotadas | [common.py](../src/gesture_studio/ui/common.py), [app.py](../src/gesture_studio/ui/app.py) | LRU de 12 MB, dos tamaños (256 y 512 px), se descartan variantes de archivos modificados y se vacía al liberar QML. |
+
+### 8.2. Mediciones
+
+Todas en el equipo de la sección 2. **Sin webcam ni cámara virtual**: las cifras del motor con dispositivos reales quedan pendientes.
+
+**Contenido del perfil activo** (prueba sintética, mismo proceso, código anterior obtenido de `HEAD` frente al nuevo, RSS por encima de la base):
+
+| Momento | Antes | Después |
+| --- | ---: | ---: |
+| Tras cargar el perfil | +52,9 MB (arrays 30,18 MB, 24 hilos nuevos) | +25,6 MB (arrays 18,10 MB, 11 hilos) |
+| Tras mostrar todos los gestos una vez | +181,8 MB | +32,2 MB |
+| En reposo (neutral) después de eso | +181,8 MB, 52 hilos | +32,2 MB, 27 hilos |
+| Reproduciendo el video | +177,8 MB, 54 hilos | +64,5 MB, 28 hilos |
+| Peor cambio de gesto (primer uso) | 110 ms | 53 ms |
+
+El video del perfil es H.264 de 2114 × 1154 a 51 FPS. Decodificarlo con los hilos automáticos de FFmpeg ocupa +127,2 MB; con un hilo, +33,1 MB; ambos se liberan al cerrar. Antes el decodificador permanecía abierto, por lo que esa memoria quedaba retenida desde la primera vez que se mostraba el gesto. Los +33 MB restantes durante la reproducción son propios del decodificador para esa resolución: importar videos reducidos (por ejemplo a 720p) los bajaría más.
+
+**Interfaz QML** (aplicación real con la ventana en pantalla, motor detenido, mediana de cinco muestras):
+
+| Momento | Direct3D 11 | Software | Diferencia |
+| --- | ---: | ---: | ---: |
+| En bandeja antes de abrir | 152,4 MB | 152,7 MB | — |
+| Ventana abierta (Inicio) | 305,9 MB | 239,4 MB | −66,5 MB |
+| Tras visitar todas las páginas | 321,7 MB | 248,9 MB | −72,8 MB |
+| Cerrada a la bandeja | 238,2 MB | 211,9 MB | −26,3 MB |
+| Tras abrir y cerrar otra vez | 248,4 MB | 212,7 MB | −35,7 MB |
+
+Con el renderizador de software la memoria tras cerrar ya no crece al repetir apertura y cierre (212 MB frente a 238 → 248 MB). En una escena mínima con las dos vistas previas de 960 px a 15 FPS y una animación, la CPU fue 1,0 % del equipo frente a 0,7 % con Direct3D (+0,3 puntos) y la RAM 101 MB frente a 147 MB.
+
+**Miniaturas:** con las 14 imágenes del perfil en dos tamaños, la caché se mantuvo en 12,5 MB (límite 12,6 MB) y quedó en 0 al vaciarse.
+
+### 8.3. Pendiente
+
+- Medir el motor completo con webcam y OBS Virtual Camera, en bandeja y con la ventana abierta, con la metodología de la sección 2.
+- Comprobar en uso real la fluidez de la interfaz con el renderizador de software y el primer fotograma del video al activar su gesto.
+
+## 9. Criterios para una implementación posterior
 
 - Mantener la sesión de webcam y cámara virtual cuando se cierra o restaura la interfaz.
 - Conservar la resolución y frecuencia de salida configuradas, incluidos 30 FPS a 720p.
@@ -201,3 +303,7 @@ Los ahorros potenciales pueden solaparse entre sí, en especial las estrategias 
 Los aproximadamente 309 MB del motor sin interfaz tienen una explicación técnica concreta. MediaPipe representa la mayor carga fija, las imágenes y los decodificadores multimedia añaden memoria recuperable, y los vectores de gestos personalizados representan una parte mínima del consumo actual.
 
 La descarga de QML ya reduce RAM y trabajo de previsualización. Las próximas optimizaciones de menor complejidad son la carga diferida de videos, el control de cachés y las imágenes ajustadas a la resolución de salida. Para recuperar una proporción mayor de la memoria residente después de usar la ventana, la separación de procesos merece una prueba propia. La carga condicional del modelo facial puede producir otro ahorro cuando el perfil permite operar únicamente con manos.
+
+La revisión del código de la sección 7 añade dos cambios de bajo esfuerzo con un ahorro potencialmente mayor: el renderizador de software para la interfaz, que evitaría mantener cargado el controlador gráfico tras cerrar la ventana, y la limitación de hilos del decodificador de video. Ambos están pendientes de medición.
+
+La sección 8 recoge la implementación de los cambios de orden 1. Sin dispositivos, la interfaz abierta usa unos 70 MB menos y cerrada entre 26 y 36 MB menos; el contenido del perfil pasa de +182 MB a +32 MB en reposo tras mostrar todos los gestos, principalmente porque el decodificador de video ya no queda abierto con un hilo por procesador.

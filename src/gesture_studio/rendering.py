@@ -9,6 +9,7 @@ Modes:
 from __future__ import annotations
 
 import time
+from collections import OrderedDict
 from pathlib import Path
 
 import cv2
@@ -26,8 +27,25 @@ CAT_HEIGHT_PERCENT = 0.75     # Target cat height as % of webcam height
 MAX_WIDTH_PERCENT = 0.30      # Maximum cat width as % of webcam width (30%)
 
 
+# Decoded still images kept per profile. Images are stored already scaled
+# down to the output size; the neutral image is always kept.
+CACHE_BUDGET_BYTES = 48 * 1024 * 1024
+
+
 class ContentError(Exception):
     pass
+
+
+def fit_within(img: np.ndarray, max_size: tuple[int, int] | None) -> np.ndarray:
+    """Scale ``img`` down (never up) so it fits inside ``max_size`` (w, h)."""
+    if max_size is None:
+        return img
+    h, w = img.shape[:2]
+    scale = min(max_size[0] / w, max_size[1] / h)
+    if scale >= 1:
+        return img
+    size = (max(1, int(round(w * scale))), max(1, int(round(h * scale))))
+    return cv2.resize(img, size, interpolation=cv2.INTER_AREA)
 
 
 def to_bgra(img: np.ndarray) -> np.ndarray:
@@ -71,12 +89,13 @@ def overlay_rgba_with_border(background, overlay_rgba, align_right=True):
     if y2 > bg_h or x2 > bg_w or x1 < 0 or y1 < 0:
         return background
 
-    overlay_rgb = resized_ov[:, :, :3]
-    alpha = (resized_ov[:, :, 3] / 255.0)[:, :, np.newaxis]
-
-    roi = background[y1:y2, x1:x2]
-    blended = (alpha * overlay_rgb + (1.0 - alpha) * roi).astype(np.uint8)
-    background[y1:y2, x1:x2] = blended
+    if resized_ov.shape[2] == 3:  # opaque (video frame): plain copy
+        background[y1:y2, x1:x2] = resized_ov
+    else:
+        overlay_rgb = resized_ov[:, :, :3]
+        alpha = (resized_ov[:, :, 3] / 255.0)[:, :, np.newaxis]
+        roi = background[y1:y2, x1:x2]
+        background[y1:y2, x1:x2] = (alpha * overlay_rgb + (1.0 - alpha) * roi).astype(np.uint8)
 
     cv2.rectangle(
         background,
@@ -91,7 +110,8 @@ def overlay_rgba_with_border(background, overlay_rgba, align_right=True):
 
 def fit_on_canvas(img_bgra: np.ndarray, width: int, height: int, bg_bgr) -> np.ndarray:
     """Scale ``img`` to fit inside width x height keeping aspect ratio, center
-    it and alpha-blend it over a solid background. Returns BGR."""
+    it and alpha-blend it over a solid background. A 3-channel (opaque) image
+    is copied without blending. Returns BGR."""
     canvas = np.empty((height, width, 3), np.uint8)
     canvas[:] = bg_bgr
     h, w = img_bgra.shape[:2]
@@ -101,19 +121,36 @@ def fit_on_canvas(img_bgra: np.ndarray, width: int, height: int, bg_bgr) -> np.n
     resized = cv2.resize(img_bgra, (nw, nh), interpolation=interp)
     x, y = (width - nw) // 2, (height - nh) // 2
     roi = canvas[y:y + nh, x:x + nw]
+    if resized.shape[2] == 3:
+        roi[:] = resized
+        return canvas
     alpha = resized[:, :, 3:4].astype(np.float32) / 255.0
     roi[:] = (alpha * resized[:, :, :3] + (1.0 - alpha) * roi).astype(np.uint8)
     return canvas
 
 
+def open_video(path: Path) -> cv2.VideoCapture:
+    """Open a media file with a single decoding thread: FFmpeg otherwise
+    starts one thread (with its own frame buffers) per logical CPU, which
+    short meme clips do not need."""
+    cap = cv2.VideoCapture(str(path), cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, 1])
+    if not cap.isOpened():
+        cap.release()
+        cap = cv2.VideoCapture(str(path))  # other backend as a fallback
+    return cap
+
+
 class VideoClip:
     """Looping video decoded on demand, advanced by wall-clock time so its
-    playback speed does not depend on the output frame rate."""
+    playback speed does not depend on the output frame rate. Frames are
+    scaled down to ``max_size`` once, as they are decoded."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, max_size: tuple[int, int] | None = None):
         self.path = path
-        self._cap = cv2.VideoCapture(str(path))
+        self.max_size = max_size
+        self._cap = open_video(path)
         if not self._cap.isOpened():
+            self._cap.release()
             raise ContentError(f"Cannot open video: {path}")
         fps = self._cap.get(cv2.CAP_PROP_FPS)
         self.fps = fps if fps and fps > 0 else 30.0
@@ -136,8 +173,11 @@ class VideoClip:
                 if not ok:
                     return self._frame
                 target = 0
-            self._frame = to_bgra(f)
             self._index += 1
+            if self._index < target:
+                continue  # late: skip conversion of frames nobody will see
+            # videos are opaque: keep BGR so composition copies instead of blending
+            self._frame = fit_within(f if f.ndim == 3 else cv2.cvtColor(f, cv2.COLOR_GRAY2BGR), self.max_size)
         return self._frame
 
     def close(self):
@@ -154,35 +194,91 @@ def read_image(path: Path) -> np.ndarray | None:
 
 
 class ContentCache:
-    """Media of one resolved profile, loaded once when the profile becomes
-    active. Images shared by several gestures are loaded a single time."""
+    """Media of one resolved profile.
 
-    def __init__(self, profile: ResolvedProfile):
+    Every file is checked when the profile is loaded, so a broken profile is
+    rejected before it replaces the active one. Still images are decoded
+    already scaled to the output size and kept in a cache bounded by
+    ``budget`` bytes: the neutral image first, then the others while they
+    fit; the rest are decoded on first use and the least recently used ones
+    are dropped. Videos are opened only while their gesture is shown (see
+    ``Renderer``). Images shared by several gestures are loaded once."""
+
+    def __init__(self, profile: ResolvedProfile, max_size: tuple[int, int] | None = None,
+                 budget: int = CACHE_BUDGET_BYTES):
         self.profile = profile
-        self.images: dict[str, np.ndarray] = {}
-        self.videos: dict[str, VideoClip] = {}
+        self.max_size = max_size
+        self.budget = budget
+        self._images: OrderedDict[str, np.ndarray] = OrderedDict()  # LRU, oldest first
+        self._bytes = 0
+        self.video_ids = {iid for iid, p in profile.files.items() if p.suffix.lower() in VIDEO_EXTENSIONS}
+        order = sorted(profile.files, key=lambda iid: iid != profile.neutral)  # neutral first
         failed = []
-        for iid, path in profile.files.items():
-            if path.suffix.lower() in VIDEO_EXTENSIONS:
-                try:
-                    self.videos[iid] = VideoClip(path)
-                except ContentError:
+        for iid in order:
+            path = profile.files[iid]
+            if iid in self.video_ids:
+                cap = open_video(path)
+                ok = cap.isOpened()
+                cap.release()
+                if not ok:
                     failed.append(f"{iid}: {path}")
                 continue
-            img = read_image(path)
+            img = self._decode(iid)
             if img is None:
                 failed.append(f"{iid}: {path}")
-            else:
-                self.images[iid] = to_bgra(img)
+            elif iid == profile.neutral or self._bytes + img.nbytes <= budget:
+                self._store(iid, img)
+            # else: valid but over budget, decoded again on first use
         if failed:
             self.close()
             raise ContentError(
                 f"Profile '{profile.id}': missing or unreadable media files:\n  " + "\n  ".join(failed)
             )
 
+    def _decode(self, iid: str) -> np.ndarray | None:
+        img = read_image(self.profile.files[iid])
+        return None if img is None else to_bgra(fit_within(img, self.max_size))
+
+    def _store(self, iid: str, img: np.ndarray):
+        self._images[iid] = img
+        self._bytes += img.nbytes
+        pinned = self.profile.neutral
+        while self._bytes > self.budget:
+            victim = next((k for k in self._images if k not in (iid, pinned)), None)
+            if victim is None:
+                break
+            self._bytes -= self._images.pop(victim).nbytes
+
+    def is_video(self, iid: str | None) -> bool:
+        return iid in self.video_ids
+
+    def image(self, iid: str | None) -> np.ndarray | None:
+        """Decoded still image (cached), or None for videos / missing ids."""
+        if not iid or iid in self.video_ids or iid not in self.profile.files:
+            return None
+        img = self._images.get(iid)
+        if img is not None:
+            self._images.move_to_end(iid)
+            return img
+        img = self._decode(iid)  # evicted earlier, or it did not fit at load
+        if img is not None:
+            self._store(iid, img)
+        return img
+
+    def open_video(self, iid: str) -> "VideoClip | None":
+        """Open a looping clip for ``iid``; the caller owns and closes it."""
+        try:
+            return VideoClip(self.profile.files[iid], self.max_size)
+        except (ContentError, KeyError):
+            return None
+
+    @property
+    def cached_bytes(self) -> int:
+        return self._bytes
+
     def close(self):
-        for clip in self.videos.values():
-            clip.close()
+        self._images.clear()
+        self._bytes = 0
 
 
 class Renderer:
@@ -199,13 +295,25 @@ class Renderer:
         self._gesture = None
         self.image_id: str | None = None
         self._canvas: np.ndarray | None = None  # pre-rendered content_only frame
+        self._clip: VideoClip | None = None      # open only while its gesture is shown
+
+    def _close_clip(self):
+        if self._clip is not None:
+            self._clip.close()
+            self._clip = None
 
     def set_content(self, content: ContentCache):
         """Switch to another profile's content; returns the previous cache."""
         old, self.content = self.content, content
         gesture, self._gesture = self._gesture, None
+        self.image_id = None  # force reopening a clip from the new cache
+        self._close_clip()
         self.set_gesture(gesture or NEUTRAL_GESTURE)
         return old
+
+    def close(self):
+        self._close_clip()
+        self._canvas = None
 
     def set_gesture(self, gesture: str):
         if gesture == self._gesture:
@@ -216,11 +324,13 @@ class Renderer:
             iid = bound
         else:  # neutral state, or a gesture without image in this profile
             iid = None if self.cfg.neutral == "background" else self.content.profile.neutral
-        if iid != self.image_id and iid in self.content.videos:
-            self.content.videos[iid].restart()
+        if iid != self.image_id:
+            self._close_clip()
+            if self.content.is_video(iid):
+                self._clip = self.content.open_video(iid)
         self.image_id = iid
         self._canvas = None
-        image = self.content.images.get(iid) if iid else None
+        image = self.content.image(iid)
         if image is not None and self.cfg.mode == "content_only":
             # static content: render once, reuse every output frame
             self._canvas = fit_on_canvas(image, *self.size, self.bg)
@@ -228,10 +338,9 @@ class Renderer:
     def _current_content(self) -> np.ndarray | None:
         if self.image_id is None:
             return None
-        clip = self.content.videos.get(self.image_id)
-        if clip is not None:
-            return clip.frame()
-        return self.content.images.get(self.image_id)
+        if self._clip is not None:
+            return self._clip.frame()
+        return self.content.image(self.image_id)
 
     def render(self, webcam: np.ndarray | None = None, face_x: float | None = None) -> np.ndarray:
         if self.cfg.mode == "content_only":

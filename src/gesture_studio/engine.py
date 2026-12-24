@@ -43,6 +43,11 @@ StartError = (CaptureError, TrackingError, ContentError, OutputError, LibraryErr
 PROFILE_POLL_S = 1.0
 
 
+def _media_size(settings: "AppSettings | None") -> tuple[int, int] | None:
+    """Largest size media is ever drawn at: the output frame."""
+    return None if settings is None else (settings.output.width, settings.output.height)
+
+
 @dataclass
 class EngineStatus:
     state: str = STOPPED
@@ -134,7 +139,7 @@ class Engine:
             self._library_mtime = self._library_service.mtime()
             self._profile = self._library_service.resolve(lib)
             self._classifier = ExampleClassifier.from_library(lib)
-            self._content = ContentCache(self._profile)
+            self._content = ContentCache(self._profile, _media_size(settings))
             log.info("Active profile: %s (%s)", self._profile.id, self._profile.name)
             log.info("Loading MediaPipe models...")
             self._tracker = MediaPipeTracker()
@@ -218,7 +223,7 @@ class Engine:
         service = self._library_service or LibraryService()
         lib = service.load()
         resolved = service.resolve(lib, profile_id)  # validate before persisting
-        ContentCache(resolved).close()  # make sure the media can be decoded
+        ContentCache(resolved, _media_size(self._settings), budget=0).close()  # check the media, keep nothing
         service.set_active_profile(profile_id)
         if self.running:
             self._reload_profile(force=True)
@@ -307,6 +312,7 @@ class Engine:
         try:
             self._publish_frames(renderer, interval, overlay, next_at)
         finally:
+            renderer.close()
             # window outputs must be closed on the thread that created them
             self._output.close()
 
@@ -374,7 +380,7 @@ class Engine:
                 log.info("Example gestures reloaded: %d", len(classifier.models))
             if not force and resolved == self._profile:
                 return
-            content = ContentCache(resolved)
+            content = ContentCache(resolved, _media_size(self._settings))
         except (LibraryError, ContentError) as exc:
             log.error("Library change ignored, keeping profile '%s': %s", self._profile.id, exc)
             with self._lock:

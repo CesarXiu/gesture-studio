@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections import OrderedDict
 from pathlib import Path
 
 import cv2
@@ -13,6 +14,7 @@ from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
 
 from ..library import VIDEO_EXTENSIONS
 from ..paths import LOGO
+from ..rendering import open_video
 from ..rules import HAND_CONNECTIONS
 
 # Brand palette (taken from assets/logo.png); the QML Theme mirrors it.
@@ -57,30 +59,60 @@ def draw_hands(frame: np.ndarray, hands) -> np.ndarray:
     return out
 
 
-_thumb_cache: dict[tuple[str, float, int], QImage] = {}
+# Thumbnails shown by the QML pages, least recently used first. Bounded by
+# bytes and emptied when the QML interface is released to the tray.
+THUMB_CACHE_BYTES = 12 * 1024 * 1024
+_thumb_cache: OrderedDict[tuple[str, float, int], QImage] = OrderedDict()
+_thumb_bytes = 0
+_thumb_lock = threading.Lock()
+
+
+def _thumb_side(size: int) -> int:
+    """Round requests to two sizes so one file has at most two variants."""
+    return 256 if size <= 256 else 512
 
 
 def media_thumbnail(path: Path, size: int = 256) -> QImage:
     """Thumbnail for an image or the first frame of a video (cached)."""
+    global _thumb_bytes
+    size = _thumb_side(size)
     try:
         key = (str(path), path.stat().st_mtime, size)
     except OSError:
         return QImage()
-    if key in _thumb_cache:
-        return _thumb_cache[key]
+    with _thumb_lock:
+        img = _thumb_cache.get(key)
+        if img is not None:
+            _thumb_cache.move_to_end(key)
+            return img
     img = QImage()
     if path.suffix.lower() in VIDEO_EXTENSIONS:
-        cap = cv2.VideoCapture(str(path))
+        cap = open_video(path)
         ok, frame = cap.read()
         cap.release()
         if ok:
-            img = bgr_to_qimage(frame)
+            img = bgr_to_qimage(fit_width(frame, size * 2))
     else:
         img = QImage(str(path))
     if not img.isNull():
         img = img.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-    _thumb_cache[key] = img
+    with _thumb_lock:
+        # an edited file gets a new mtime: forget its old variants
+        for old in [k for k in _thumb_cache if k[0] == key[0] and k[1] != key[1]]:
+            _thumb_bytes -= _thumb_cache.pop(old).sizeInBytes()
+        _thumb_cache[key] = img
+        _thumb_bytes += img.sizeInBytes()
+        while _thumb_bytes > THUMB_CACHE_BYTES and len(_thumb_cache) > 1:
+            _thumb_bytes -= _thumb_cache.popitem(last=False)[1].sizeInBytes()
     return img
+
+
+def clear_thumbnails():
+    """Drop every cached thumbnail (the QML interface was released)."""
+    global _thumb_bytes
+    with _thumb_lock:
+        _thumb_cache.clear()
+        _thumb_bytes = 0
 
 
 # ---- logo / icons ---------------------------------------------------------------

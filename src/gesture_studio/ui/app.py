@@ -22,13 +22,14 @@ import shiboken6
 from PySide6.QtCore import QFileSystemWatcher, QProcess, Qt, QTimer, QUrl
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from ..library import LibraryService
 from ..settings import AppPreferences, SettingsError, SettingsService
 from .backend import Backend
-from .common import MUTED, status_icon
+from .common import MUTED, clear_thumbnails, status_icon
 from .controller import EngineController
 from .providers import FrameProvider, MediaProvider, ProbeProvider
 from .tray import Tray
@@ -37,6 +38,17 @@ INSTANCE_KEY = "GestureStudio-" + (os.environ.get("USERNAME") or "user")
 QML_DIR = Path(__file__).resolve().parent / "qml"
 SRC_DIR = Path(__file__).resolve().parents[1]
 log = logging.getLogger("gesture_studio")
+
+
+def _choose_renderer() -> None:
+    """Draw the interface with Qt's software renderer. The UI (cards, text,
+    a 15 fps preview) does not need the GPU, and Direct3D would load the
+    graphics driver into the process, where it stays after the window is
+    released to the tray. ``GESTURE_STUDIO_GPU=1`` (or an explicit
+    ``QT_QUICK_BACKEND``) keeps Qt's default renderer."""
+    if os.environ.get("GESTURE_STUDIO_GPU") == "1" or os.environ.get("QT_QUICK_BACKEND"):
+        return
+    QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.Software)
 
 
 def _setup_logging(data_dir) -> None:
@@ -174,6 +186,7 @@ class Window:
         shiboken6.delete(engine)
         self.backend.detach_window()
         del engine, root
+        clear_thumbnails()
         gc.collect()
 
     def hide(self):
@@ -230,6 +243,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(raw_args)
 
     QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
+    _choose_renderer()
     QQuickStyle.setStyle("Basic")
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Gesture Studio")
