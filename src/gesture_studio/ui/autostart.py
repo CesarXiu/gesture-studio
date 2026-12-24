@@ -10,6 +10,8 @@ VALUE = "GestureStudio"
 
 
 def command_line() -> str:
+    if getattr(sys, "frozen", False):  # packaged app: GestureStudio.exe
+        return f'"{sys.executable}" --minimized'
     exe = Path(sys.executable)
     pythonw = exe.with_name("pythonw.exe")
     if pythonw.exists():

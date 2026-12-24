@@ -4,8 +4,11 @@ import os
 import sys
 from pathlib import Path
 
+# True inside the packaged app (PyInstaller); data files then live next to the
+# bundled modules (sys._MEIPASS) instead of the repository root.
+FROZEN = bool(getattr(sys, "frozen", False))
 # repo root: src/gesture_studio/paths.py -> parents[2]
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(sys._MEIPASS) if FROZEN else Path(__file__).resolve().parents[2]
 MODELS = ROOT / "models"
 MEMES = ROOT / "memes"
 ASSETS = ROOT / "assets"

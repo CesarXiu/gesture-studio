@@ -12,6 +12,7 @@
 - `src/gesture_studio/`: motor modular. `settings` (`AppSettings`, `SettingsService`), `capture` (`open_camera`, `probe_devices`, `CameraWorker`), `tracking` (`MediaPipeTracker`), `rules` (geometría, flujo óptico y `GestureState`), `recognition` (`Recognizer`, `GestureStabilizer`), `catalog` (gestos, imágenes y perfil iniciales; `GESTURE_MEMES` de los prototipos), `library` (`Library`, `LibraryService`, `ResolvedProfile`, `Sample`; `library.json` + `media/`), `features` (vector versionado, `observe`, `hand_vector`, `pair_vector`), `examples` (`ExampleClassifier`, `Match`), `registration` (`SampleRecorder`, reutilizable por la UI), `packs` (`.gesturepack`: `export_profile`, `inspect_pack`, `import_pack` validado, `build_store`), `packsource` (fuentes de paquetes: GitHub, `index.json`, enlaces; descargas HTTPS verificadas), `live` (ventanas de consola `gestures record/test`), `rendering` (`ContentCache`, `Renderer`, `overlay_rgba_with_border`), `output` (`VideoOutput`, `VirtualCamOutput`, `PreviewWindowOutput`), `engine` (`Engine`, `EngineStatus`) y `cli`.
 - `src/gesture_studio/ui/`: aplicación de escritorio en PySide6 + QML. `app` (arranque, instancia única, registro, `--dev` con recarga de QML y reinicio ante cambios `.py`), `controller` (`EngineController`, único dueño del `Engine`), `backend` (`Backend`, objeto `backend` de QML: estado, biblioteca, ajustes y acciones como slots; las validaciones siguen en el motor), `session` (`CaptureSession`: captura guiada y prueba en vivo), `store` (`Store`, objeto `backend.store`: tienda de paquetes, importar y exportar), `providers` (imágenes `image://frames|media|probe`), `tray` (bandeja), `about` (textos de «Acerca de»), `common` (colores de marca, conversiones, icono, `run_async`), `autostart` y `qml/` (`Main.qml`, `Theme.qml` singleton con la paleta del logo, páginas `*Page.qml`, diálogos y componentes; todos registrados en `qml/qmldir`).
 - `studio_app.py`: lanzador de la aplicación de escritorio. `studio.py`: lanzador de la consola del motor (ambos añaden `src` a `sys.path`).
+- `packaging/`: `gesture_studio.spec` (PyInstaller, carpeta `dist\GestureStudio\`) e `installer.iss` (Inno Setup, `dist\GestureStudio-<versión>-setup.exe`); `tools/build_release.ps1` ejecuta ambos. `paths.FROZEN` distingue la app empaquetada. `build/` y `dist/` no se versionan.
 - `assets/`: logo de la aplicación. `logo.png` (1024 px, fondo transparente) es la fuente: la UI lo carga para la ventana y la bandeja (con punto de estado) y `tools/export_icon.py` genera `gesture-studio.ico` y los PNG de 16 a 512 px. Regenerarlos si cambia el logo.
 - `gesture_meme.py`: prototipo con ventanas OpenCV; importa reglas y catálogo del paquete. Punto de entrada `main()`.
 - `obs_overlay.py`: prototipo que publica webcam + meme con pyvirtualcam; importa `gesture_meme` y el renderizado del paquete. Punto de entrada `main()`.
@@ -56,6 +57,8 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe studio_app.py --dev
 .\.venv\Scripts\python.exe studio.py devices
 .\.venv\Scripts\python.exe studio.py run --camera 1
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+.\tools\build_release.ps1
 ```
 
 Python 3.13.3 es la versión verificada en el entorno local. NumPy 2.5.1 requiere Python 3.12 o posterior. Ejecutar los prototipos secuencialmente para evitar competir por la misma webcam.

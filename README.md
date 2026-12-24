@@ -4,7 +4,11 @@ Aplicación de escritorio en desarrollo para Windows 10/11. Su objetivo es permi
 
 **Estado actual:** fase 4 implementada: aplicación de escritorio (`studio_app.py`, PySide6 + QML) con asistente de primera configuración, inicio, gestos propios por ejemplos, imágenes, perfiles, ajustes, «Acerca de» y bandeja del sistema sobre el motor modular `src/gesture_studio/`. De la fase 3 están los paquetes `.gesturepack`: exportar e importar perfiles y una tienda en GitHub con fuentes configurables; las migraciones siguen aplazadas. Las pruebas unitarias también están aplazadas. Pendiente: la prueba del usuario con la interfaz y sus propios gestos.
 
-## Abrir la aplicación
+## Instalar
+
+Descarga `GestureStudio-<versión>-setup.exe` de las [releases](https://github.com/CesarXiu/gesture-studio/releases) y ejecútalo. Requiere Windows 10/11 de 64 bits y OBS Studio 28 o posterior (para la cámara virtual). Se instala para tu usuario sin permisos de administrador (el instalador permite instalar para todos), crea el acceso en el menú Inicio y se desinstala desde Configuración → Aplicaciones. Tus perfiles, imágenes y ajustes quedan en `%LOCALAPPDATA%\GestureStudio` y se conservan al actualizar o desinstalar. El instalador no está firmado: Windows SmartScreen puede mostrar «Windows protegió su PC»; pulsa «Más información» → «Ejecutar de todas formas».
+
+## Abrir la aplicación (desde el código)
 
 ```powershell
 .\.venv\Scripts\pythonw.exe studio_app.py          # sin ventana de consola
@@ -256,6 +260,16 @@ Los índices pueden variar al conectar o retirar dispositivos. La selección aut
 6. Detener con `Ctrl+C` y comprobar que la webcam queda disponible.
 
 El prototipo publica la imagen de la webcam con una superposición. El meme se dibuja mientras el estado facial sigue vigente. El objetivo del MVP es ofrecer además salida de solo contenido, seleccionable y configurable. Pyvirtualcam necesita un controlador compatible instalado en el sistema. El usuario confirmó la integración con OBS en Windows y el registro local de OBS mostró `OBS Virtual Camera` a 1280 × 720, 30 FPS, formato NV12. La validación de otros controladores está pendiente.
+
+### Compilar el instalador
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt   # PyInstaller (solo para compilar)
+winget install JRSoftware.InnoSetup                                   # Inno Setup 6
+.\tools\build_release.ps1
+```
+
+`packaging/gesture_studio.spec` empaqueta la aplicación con PyInstaller en `dist\GestureStudio\` (carpeta con `GestureStudio.exe`, sin consola; incluye QML, modelos y logo, no `memes/` ni los prototipos) y `packaging/installer.iss` genera `dist\GestureStudio-<versión>-setup.exe`; la versión sale de `gesture_studio.__version__`. Empaquetada, la app busca modelos y logo junto al ejecutable, «Iniciar con Windows» registra `GestureStudio.exe --minimized` (el desinstalador lo quita) y «Reiniciar ahora» relanza el `.exe`. Para publicar: subir la versión en `src/gesture_studio/__init__.py`, compilar, etiquetar `vX.Y.Z` y adjuntar el instalador a la release de GitHub.
 
 ### Comprobaciones estáticas
 

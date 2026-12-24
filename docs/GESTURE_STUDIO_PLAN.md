@@ -399,6 +399,8 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 
 **Decisión (2026-12-23, menú):** Gestos e Imágenes dejan de ser secciones: todo se hace desde **Perfiles** (tarjetas de perfil, cuadrícula de gestos del perfil elegido con «Nuevo gesto», ventana del gesto con su imagen en ese perfil y sus ajustes globales; las imágenes se añaden y eliminan desde el selector). «Poses a ignorar» pasa a Ajustes → Avanzado. Menú: Inicio · Perfiles · Paquetes · Ajustes · Acerca de. El modelo de datos no cambia (gestos e imágenes siguen siendo globales). **Resultados (sin pantalla):** capturas de Perfiles vacío, con perfil, ventana del gesto y selector de imágenes sin errores de QML.
 
+**Decisión (2026-12-23, distribución):** la aplicación se distribuye con un instalador de Inno Setup (por usuario, sin administrador; `dist\GestureStudio-<versión>-setup.exe`) sobre una carpeta de PyInstaller, publicado como release de GitHub en `CesarXiu/gesture-studio` desde la v0.1.0. Sin firma de código por ahora (aviso de SmartScreen). **Resultados:** el ejecutable empaquetado abre la interfaz y el asistente; una prueba empaquetada cargó los modelos de manos y cara y procesó un fotograma; el instalador se instaló en silencio, la app instalada arrancó y la desinstalación quitó carpeta, acceso y registro. La cámara física y OBS con la app instalada quedan para la prueba del usuario.
+
 - [ ] Migraciones del esquema de `library.json` (o paso a SQLite si el volumen de muestras lo requiere).
 - [x] Operaciones CRUD de perfiles, gestos (activar/renombrar) e imágenes (adelantado en la fase 2).
 - [x] Carga y cambio del perfil activo (adelantado en la fase 2).

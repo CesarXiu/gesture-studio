@@ -290,7 +290,10 @@ def main(argv=None) -> int:
 
     def restart_app():
         shutdown()
-        QProcess.startDetached(sys.executable, [str(Path(sys.argv[0]).resolve()), *raw_args])
+        if getattr(sys, "frozen", False):  # packaged app: relaunch the .exe itself
+            QProcess.startDetached(sys.executable, raw_args)
+        else:
+            QProcess.startDetached(sys.executable, [str(Path(sys.argv[0]).resolve()), *raw_args])
         app.quit()
 
     tray = Tray(ctl, window.show, quit_app, window.visible, backend)
