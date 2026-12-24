@@ -201,17 +201,25 @@ Un paquete comparte un perfil: sus imágenes y vídeos, la imagen neutral, los g
 
 **El paquete «original»:** los memes de `memes/` ya no se copian en una instalación nueva; se publican en la tienda como el paquete `original`. Para generarlo: `studio.py --data-dir carpeta-temporal library init --original` y `studio.py --data-dir carpeta-temporal packs export original ..\gesture-studio-store\packs\original.gesturepack --name "Gatos clásicos" --author Cesar --version 1.0.0` (o exporta tu propio perfil «Original», que ya tiene el id `original`). `library init --original` también sirve para trabajar sin red.
 
-**Publicar en la tienda** (repositorio `CesarXiu/gesture-studio-store`, que lee la app por defecto):
+**Publicar un paquete nuevo en la tienda** (repositorio `CesarXiu/gesture-studio-store`, que la app lee por defecto; clonado junto a este, en `..\gesture-studio-store`):
+
+1. **Arma el perfil en la app:** Perfiles → «+ Nuevo perfil», elige la imagen de cada gesto (y de «Sin gesto», si quieres) y crea gestos nuevos con «Nuevo gesto» si hace falta.
+2. **Exporta:** en ese perfil, «Exportar como paquete». Pon nombre, autor, versión (p. ej. `1.0.0`) y descripción, y guárdalo en `..\gesture-studio-store\packs\`. El nombre del archivo da igual; la tienda distingue cada paquete por su id, que muestra el diálogo. Desde la consola: `studio.py packs export <perfil> ..\gesture-studio-store\packs\<id>.gesturepack --name "Nombre" --author Autor --version 1.0.0`.
+3. **Regenera el índice y súbelo:**
 
 ```powershell
-# 1. exporta tus perfiles a la carpeta packs/ del repositorio de la tienda (clonado en ..\gesture-studio-store)
-.\.venv\Scripts\python.exe studio.py packs export original ..\gesture-studio-store\packs\gatos-clasicos.gesturepack --name "Gatos clásicos" --author Cesar --version 1.0.0
-# 2. genera index.json y previews/ (vuelve a ejecutarlo cada vez que añadas o actualices un paquete)
-.\.venv\Scripts\python.exe studio.py packs store ..\gesture-studio-store --name "Tienda de Gesture Studio"
-# 3. commit + push del repositorio de la tienda
+.\.venv\Scripts\python.exe studio.py packs store ..\gesture-studio-store   # index.json + previews/
+cd ..\gesture-studio-store
+git add -A
+git commit -m "Añade el paquete <nombre>"
+git push
 ```
 
-GitHub no admite archivos de más de 100 MB en un repositorio (avisa desde 50 MB) y los enlaces de Git LFS no se descargan directamente: para paquetes con vídeos grandes, reduce los vídeos o publica el `.gesturepack` como archivo de una release (la app también los encuentra ahí). Para actualizar un paquete, exporta con una versión mayor: la tienda lo marca como «Nueva versión» y al instalarlo se añade como un perfil nuevo.
+En la app, Paquetes → «Actualizar» muestra el paquete nuevo. `packs store` rechaza dos paquetes con el mismo id.
+
+**Publicar una versión nueva de un paquete:** exporta desde el mismo perfil; el diálogo conserva el id y propone la siguiente versión (1.0.0 → 1.0.1). Guárdalo encima del archivo anterior en `packs\` y repite el paso 3. Quien lo tenga instalado verá «Nueva versión» y «Actualizar» reemplazará su perfil en el sitio.
+
+**Tamaño:** GitHub no admite archivos de más de 100 MB en un repositorio (avisa desde 50 MB) y los enlaces de Git LFS no se descargan directamente. Para paquetes con vídeos grandes, reduce los vídeos o publica el `.gesturepack` como archivo de una release (la app también los encuentra ahí). Los límites de la app son otros (200 MB por archivo, 600 MB en total).
 
 ### Probar la detección original
 
