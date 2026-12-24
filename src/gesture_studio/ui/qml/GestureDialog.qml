@@ -2,10 +2,22 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Edit one gesture: image in the active profile, name, sensitivity, samples.
+// One gesture of a profile: its image there, plus the gesture itself (name,
+// on/off, and for own gestures sensitivity and samples), shared by all profiles.
 AppPopup {
     id: d
     property string gid: ""
+    property string pid: ""
+    readonly property var prof: {
+        const list = backend.profiles
+        for (let i = 0; i < list.length; i++) if (list[i].id === pid) return list[i]
+        return null
+    }
+    readonly property var row: {
+        if (!prof) return null
+        for (let i = 0; i < prof.rows.length; i++) if (prof.rows[i].gestureId === gid) return prof.rows[i]
+        return null
+    }
     readonly property var g: {
         const list = backend.gestures
         for (let i = 0; i < list.length; i++) if (list[i].id === gid) return list[i]
@@ -16,7 +28,7 @@ AppPopup {
     title: g ? g.name : ""
     subtitle: g ? (g.custom ? "Gesto propio · " + g.kind : "Gesto incluido · se detecta automáticamente") : ""
 
-    function openFor(id) { gid = id; open() }
+    function openFor(profileId, id) { pid = profileId; gid = id; open() }
     onGChanged: if (opened && g === null) close()
 
     RowLayout {
@@ -32,16 +44,18 @@ AppPopup {
             MediaThumb {
                 Layout.preferredWidth: 240
                 Layout.preferredHeight: 220
-                source: d.g ? d.g.imageUrl : ""
+                source: d.row ? d.row.imageUrl : ""
+                placeholder: d.g ? d.g.emoji : ""
                 emptyText: "Sin imagen"
             }
             PrimaryButton {
+                visible: d.prof !== null
                 Layout.fillWidth: true
-                text: "Cambiar imagen"
+                text: d.row && d.row.imageId ? "Cambiar imagen" : "Elegir imagen"
                 glyph: Theme.iImage
-                onClicked: picker.pick("Imagen para «" + d.g.name + "»", d.g.imageId, (id) => backend.bindImage("", d.gid, id))
+                onClicked: picker.pick("Imagen para «" + d.g.name + "»", d.row ? d.row.imageId : "", (id) => backend.bindImage(d.pid, d.gid, id))
             }
-            Txt { text: "En el perfil activo"; color: Theme.muted; font.pixelSize: 12; Layout.alignment: Qt.AlignHCenter }
+            Txt { text: d.prof ? "En el perfil «" + d.prof.name + "»" : "Crea o instala un perfil para ponerle imagen"; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true; color: Theme.muted; font.pixelSize: 12; Layout.alignment: Qt.AlignHCenter }
         }
 
         ColumnLayout {
@@ -49,6 +63,11 @@ AppPopup {
             Layout.alignment: Qt.AlignTop
             spacing: 14
 
+            Txt {
+                Layout.fillWidth: true
+                text: "Los gestos son de toda la app: el nombre, si está activo y sus ejemplos valen para todos los perfiles; la imagen es solo de este."
+                color: Theme.muted; font.pixelSize: 12
+            }
             Txt { text: "Nombre"; color: Theme.muted; font.pixelSize: 12 }
             RowLayout {
                 Layout.fillWidth: true
@@ -67,7 +86,7 @@ AppPopup {
 
             AppSwitch {
                 title: "Activo"
-                description: "Si lo desactivas, este gesto no muestra nada en ningún perfil."
+                description: "Si lo desactivas, no muestra nada en ningún perfil."
                 checked: d.g ? d.g.enabled : false
                 onToggled: (on) => backend.setGestureEnabled(d.gid, on)
             }

@@ -8,6 +8,7 @@
   gestures list|enable|disable|rename
   images list|add|remove|rename
   profiles list|show|create|delete|rename|use|bind|unbind|neutral
+  packs export|inspect|import|store   gesture packs (.gesturepack)
   run [overrides]         start a headless session until Ctrl+C
 """
 
@@ -120,9 +121,9 @@ def cmd_library(args) -> int:
         if service.exists() and not args.force:
             print(f"{service.path} already exists (use --force to recreate it from the built-in catalog)")
             return 1
-        lib = service.seed(overwrite=True)
+        lib = service.seed(overwrite=True, original=args.original)
         print(f"Library created at {service.path}: {len(lib.gestures)} gestures, {len(lib.images)} images, "
-              f"profile '{lib.activeProfileId}' active")
+              + (f"profile '{lib.activeProfileId}' active" if lib.activeProfileId else "no profile yet"))
         return 0
     lib = service.load()
     if args.action == "show":
@@ -135,8 +136,8 @@ def cmd_gestures(args) -> int:
     a = args.action
     if a == "list":
         lib = service.load()
-        active = lib.profile(lib.activeProfileId)
-        print(f"{'id':<18} {'on':<4} {'detector':<26} {'samples':<8} image in '{active.id}'   name")
+        active = lib.profile(lib.activeProfileId) if lib.activeProfileId else None
+        print(f"{'id':<18} {'on':<4} {'detector':<26} {'samples':<8} image in '{active.id if active else '-'}'   name")
         for g in lib.gestures:
             if g.detector.type == "rule":
                 det, n = f"rule:{g.detector.rule}", "-"
@@ -145,7 +146,7 @@ def cmd_gestures(args) -> int:
                 det = f"examples:{g.detector.hands}h{side} x{g.detector.sensitivity:g}"
                 n = str(len(lib.samples_of(g.id)))
             print(f"{g.id:<18} {'yes' if g.enabled else 'no':<4} {det:<26} {n:<8} "
-                  f"{active.bindings.get(g.id, '(neutral)'):<22} {g.name}")
+                  f"{(active.bindings.get(g.id, '(neutral)') if active else '-'):<22} {g.name}")
         print(f"\nnegative samples: {len(lib.samples_of(NEUTRAL_GESTURE))}")
         return 0
     if a == "check":
@@ -215,7 +216,7 @@ def _gestures_check(service) -> int:
             notes.append("disabled")
         if n < MIN_SAMPLES:
             notes.append(f"record at least {MIN_SAMPLES} samples")
-        if g.id not in lib.profile(lib.activeProfileId).bindings:
+        if not lib.activeProfileId or g.id not in lib.profile(lib.activeProfileId).bindings:
             notes.append("no image in the active profile")
         thr = f"{m.limit:.3f}" if m else "-"
         ok, wrong, rej = loo.get(g.id, (0, 0, 0))
@@ -311,6 +312,44 @@ def cmd_profiles(args) -> int:
     return 0
 
 
+def cmd_packs(args) -> int:
+    from . import packs
+
+    a = args.action
+    try:
+        if a == "export":
+            _need(args, "target", "file")
+            out = packs.export_profile(_library(args), args.target, args.file, name=args.name,
+                                       description=args.description or "", author=args.author or "",
+                                       version=args.version or "1.0.0", pack_id=args.pack_id)
+            info = packs.inspect_pack(out)
+            print(f"Pack written: {out} ({info.size / 1e6:.1f} MB, {info.gestures} gestures, "
+                  f"{info.images} images, {info.samples} samples)")
+        elif a == "inspect":
+            _need(args, "target")
+            info = packs.inspect_pack(args.target)
+            print(f"{info.name} {info.version}  (id {info.id}){'  by ' + info.author if info.author else ''}\n"
+                  f"  {info.gestures} gestures ({info.rule_gestures} rule, {info.example_gestures} examples), "
+                  f"{info.images} images, {info.samples} samples, {info.size / 1e6:.1f} MB\n"
+                  f"  {info.description}")
+        elif a == "import":
+            _need(args, "target")
+            r = packs.import_pack(_library(args), args.target, activate=args.activate)
+            print(f"Profile '{r.profile_id}' ({r.profile_name}) added: {r.images_added} new images, "
+                  f"{r.images_reused} reused, new gestures: {', '.join(r.gestures_created) or 'none'}")
+            for w in r.warnings:
+                print(f"  ! {w}")
+        elif a == "store":
+            _need(args, "target")
+            index = packs.build_store(args.target, title=args.name or "", base_url=args.base_url or "")
+            print(f"index.json written with {len(index['packs'])} pack(s); previews in previews/. "
+                  "Commit and push the folder to publish it.")
+    except packs.PackError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def _apply_overrides(settings: AppSettings, args) -> AppSettings:
     overrides = {
         "input.deviceIndex": args.camera,
@@ -358,7 +397,8 @@ def cmd_run(args) -> int:
         f"{' mirrored' if i.mirror else ''}\n"
         f"  output : {status.output_backend} -> {status.output_device}  {o.width}x{o.height} @ {o.fps} fps, "
         f"mode {o.mode}\n"
-        f"  detect : up to {settings.detection.fps} fps\n"
+        f"  detect : up to {settings.detection.fps} fps at "
+        f"{settings.detection.maxWidth or 'full'} px wide, face model {'on' if status.face_tracking else 'off'}\n"
         f"  profile: {status.profile_id} ({status.profile_name})  [{library.path}]\n"
         f"  custom : {status.example_gestures} example gesture(s)\n"
         f"Press Ctrl+C to stop."
@@ -422,6 +462,8 @@ def build_parser() -> argparse.ArgumentParser:
     lb = sub.add_parser("library", help="gesture/image/profile library (library.json)")
     lb.add_argument("action", choices=("path", "show", "init"))
     lb.add_argument("--force", action="store_true", help="init: recreate from the built-in catalog")
+    lb.add_argument("--original", action="store_true",
+                    help="init: include the legacy memes/ profile (the 'original' pack) instead of starting empty")
     lb.set_defaults(func=cmd_library)
 
     g = sub.add_parser(
@@ -467,6 +509,27 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--name")
     pr.add_argument("--copy-from", dest="copy_from")
     pr.set_defaults(func=cmd_profiles)
+
+    pk = sub.add_parser(
+        "packs", help="gesture packs (.gesturepack): share profiles",
+        description=(
+            "export PROFILE FILE [--name N --author A --version V --description D --id PACK_ID] | inspect FILE | "
+            "import FILE [--activate] | store FOLDER [--name TITLE] [--base-url URL]  "
+            "(store: FOLDER/packs/*.gesturepack -> writes FOLDER/index.json and FOLDER/previews/)"
+        ),
+    )
+    pk.add_argument("action", choices=("export", "inspect", "import", "store"))
+    pk.add_argument("target", nargs="?", help="profile id (export), pack file or store folder")
+    pk.add_argument("file", nargs="?", help="output .gesturepack (export)")
+    pk.add_argument("--name")
+    pk.add_argument("--author")
+    pk.add_argument("--version")
+    pk.add_argument("--description")
+    pk.add_argument("--base-url", dest="base_url")
+    pk.add_argument("--id", dest="pack_id", help="export: pack id (default: the id of the pack the profile came from, "
+                                               "or one made from the name); keep it to publish updates")
+    pk.add_argument("--activate", action="store_true")
+    pk.set_defaults(func=cmd_packs)
 
     r = sub.add_parser("run", help="start a headless session (overrides are not saved)")
     r.add_argument("--camera", type=int, help="webcam index")

@@ -11,6 +11,7 @@ AppPopup {
     property string error: ""
     property string createdId: ""
     property string imageId: ""
+    property string profileId: ""   // the new gesture gets its image in this profile
     readonly property var imageInfo: {
         const list = backend.images
         for (let i = 0; i < list.length; i++) if (list[i].id === imageId) return list[i]
@@ -24,7 +25,8 @@ AppPopup {
                "Haz el gesto frente a la cámara. Entre capturas muévelo un poco: más cerca, más lejos, girado…",
                "Haz el gesto y comprueba que se reconoce. Luego elige qué imagen mostrará."][step]
 
-    function start() {
+    function start(pid) {
+        profileId = pid || ""
         step = 0; hands = 1; side = "any"; error = ""; createdId = ""; imageId = ""
         nameField.text = ""
         open()
@@ -44,7 +46,7 @@ AppPopup {
         backend.capture.startTest(id)
     }
     function finish() {
-        if (createdId && imageId) backend.bindImage("", createdId, imageId)
+        if (createdId && imageId) backend.bindImage(profileId, createdId, imageId)
         close()
     }
     onClosed: backend.cancelRecording()

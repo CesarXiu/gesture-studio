@@ -9,7 +9,9 @@ AppPopup {
     property bool danger: true
     width: 480
 
-    function ask(title, message, yesText, cb) {
+    // safe: true for harmless actions (normal button instead of the red one)
+    function ask(title, message, yesText, cb, safe) {
+        d.danger = !safe
         d.title = title
         d.message = message
         d.yesText = yesText || "Sí"

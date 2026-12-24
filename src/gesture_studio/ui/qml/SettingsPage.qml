@@ -6,6 +6,7 @@ import QtQuick.Layouts
 Item {
     id: page
     readonly property bool dialogOpen: colorDialog.visible
+    signal recordNegatives()
     readonly property var s: backend.settings
     property bool advanced: false
     readonly property var resolutions: [
@@ -239,11 +240,29 @@ Item {
                     SpinBox { from: 1; to: 30; value: page.s.detection ? page.s.detection.stableFrames : 5; editable: true; onValueModified: page.set("detection", "stableFrames", value) }
                     Txt { text: "Volver a neutral tras (ms)" }
                     SpinBox { from: 0; to: 5000; stepSize: 100; value: page.s.detection ? page.s.detection.neutralFallbackMs : 600; editable: true; onValueModified: page.set("detection", "neutralFallbackMs", value) }
+                    Txt { text: "Resolución para detectar" }
+                    AppCombo {
+                        model: [{ text: "640 px (ligera)", value: 640 }, { text: "960 px", value: 960 }, { text: "Completa de la cámara", value: 0 }]
+                        current: page.s.detection ? page.s.detection.maxWidth : 640
+                        onPicked: (v) => page.set("detection", "maxWidth", v)
+                    }
+                    Txt { text: "Detección de cara" }
+                    AppCombo {
+                        model: [{ text: "Solo si un gesto la usa", value: "auto" }, { text: "Siempre", value: "on" }]
+                        current: page.s.detection ? page.s.detection.face : "auto"
+                        onPicked: (v) => page.set("detection", "face", v)
+                    }
                 }
                 Flow {
                     visible: page.advanced
                     Layout.fillWidth: true
                     spacing: 10
+                    GhostButton {
+                        text: "Poses a ignorar (" + backend.negatives + ")"; glyph: Theme.iRecord; compact: true
+                        ToolTip.visible: hovered
+                        ToolTip.text: "Graba poses normales (manos relajadas, teclado…) que NO deben activar tus gestos propios."
+                        onClicked: page.recordNegatives()
+                    }
                     GhostButton { text: "Restablecer avanzados"; glyph: Theme.iRefresh; compact: true; onClicked: confirm.ask("Restablecer", "¿Volver a los valores de fábrica de resolución, FPS y detección?", "Restablecer", () => backend.resetSettings()) }
                     GhostButton { text: "Repetir configuración inicial"; glyph: Theme.iPlay; compact: true; onClicked: backend.runSetupAgain() }
                     GhostButton { text: "Abrir carpeta de datos"; glyph: Theme.iFolder; compact: true; onClicked: backend.openDataFolder() }

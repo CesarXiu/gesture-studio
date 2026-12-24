@@ -4,6 +4,7 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 
 // Grid of library images to pick from. pick(title, currentId, callback(id)).
+// It is also where images are added and deleted (they are shared by all profiles).
 AppPopup {
     id: d
     property string selectedId: ""
@@ -11,7 +12,7 @@ AppPopup {
     property string noneText: "Sin imagen"
     width: Math.min(860, parent ? parent.width - 80 : 860)
     height: Math.min(640, parent ? parent.height - 80 : 640)
-    subtitle: "Elige una imagen de tu biblioteca o añade una nueva."
+    subtitle: "Elige una de tus imágenes o añade una nueva. Las imágenes se comparten entre todos tus perfiles."
 
     function pick(title, current, cb, noneLabel) {
         d.title = title
@@ -42,14 +43,17 @@ AppPopup {
         Layout.fillHeight: true
         clip: true
         cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 170)))
-        cellHeight: 190
+        cellHeight: 206
         model: [{ id: "__add" }, { id: "" }].concat(backend.images)
         ScrollBar.vertical: ScrollBar {}
         delegate: Item {
+            id: cell
             required property var modelData
+            readonly property bool real: modelData.id !== "__add" && modelData.id !== ""
             width: grid.cellWidth
             height: grid.cellHeight
             Card {
+                id: card
                 anchors.fill: parent
                 anchors.margins: 6
                 padding: 10
@@ -65,6 +69,23 @@ AppPopup {
                         source: modelData.url || ""
                         video: modelData.video || false
                         emptyText: d.noneText
+                    }
+                    GhostButton {
+                        id: del
+                        visible: cell.real && (card.hovered || del.hovered)
+                        compact: true; danger: true; glyph: Theme.iDelete
+                        anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 4
+                        ToolTip.visible: hovered; ToolTip.text: "Eliminar imagen"
+                        onClicked: {
+                            const img = cell.modelData
+                            const uses = img.uses || []
+                            confirm.ask("Eliminar imagen", "¿Eliminar «" + img.name + "»?"
+                                        + (uses.length ? "\nSe usa en: " + uses.join(", ") + ". Esos gestos se quedarán sin imagen." : ""),
+                                        "Eliminar", () => {
+                                            backend.removeImage(img.id)
+                                            if (d.selectedId === img.id) d.selectedId = ""
+                                        })
+                        }
                     }
                     Rectangle {
                         anchors.fill: parent
@@ -87,6 +108,15 @@ AppPopup {
                     color: modelData.id === "" ? Theme.muted : Theme.text
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
+                }
+                Txt {
+                    visible: cell.real
+                    text: cell.real ? ((cell.modelData.uses || []).length ? "En uso: " + cell.modelData.uses.length : "Sin usar") : ""
+                    color: Theme.muted; font.pixelSize: 11
+                    Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
+                    ToolTip.visible: usesMouse.containsMouse && (cell.modelData.uses || []).length > 0
+                    ToolTip.text: (cell.modelData.uses || []).join("\n")
+                    MouseArea { id: usesMouse; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                 }
             }
         }

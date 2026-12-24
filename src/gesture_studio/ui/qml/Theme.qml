@@ -52,6 +52,7 @@ QtObject {
     readonly property string iBack: "\uE72B"
     readonly property string iLink: "\uE71B"
     readonly property string iLock: "\uE72E"
+    readonly property string iStore: "\uE719"
 
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
 }

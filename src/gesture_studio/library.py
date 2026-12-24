@@ -49,7 +49,10 @@ class LibraryError(Exception):
 
 
 def slugify(text: str) -> str:
-    slug = re.sub(r"[^A-Za-z0-9]+", "-", text.strip()).strip("-").lower()
+    import unicodedata
+
+    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()  # «á» -> «a»
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", ascii_text.strip()).strip("-").lower()
     return slug[:64] or "item"
 
 
@@ -105,6 +108,7 @@ class Profile:
     name: str
     neutralImageId: str | None = None
     bindings: dict[str, str] = field(default_factory=dict)  # gestureId -> imageId
+    pack: dict | None = None  # origin when imported: {"id", "version", "source"}
 
 
 @dataclass
@@ -194,6 +198,7 @@ class Library:
                         name=p.get("name", p["id"]),
                         neutralImageId=p.get("neutralImageId"),
                         bindings=dict(p.get("bindings", {})),
+                        pack=p.get("pack"),
                     )
                     for p in data.get("profiles", [])
                 ],
@@ -257,6 +262,10 @@ class Library:
                 p.append(f"image '{i.id}': unsupported file type '{rel.suffix}'")
 
         for prof in self.profiles:
+            if prof.pack is not None and not (
+                isinstance(prof.pack, dict) and all(isinstance(v, str) for v in prof.pack.values())
+            ):
+                p.append(f"profile '{prof.id}': pack must be an object of strings or null")
             if prof.neutralImageId is not None and prof.neutralImageId not in image_ids:
                 p.append(f"profile '{prof.id}': neutral image '{prof.neutralImageId}' does not exist")
             if not isinstance(prof.bindings, dict):
@@ -291,9 +300,7 @@ class Library:
             ):
                 p.append(f"sample '{smp.id}': feature vector has the wrong size")
 
-        if not self.profiles:
-            p.append("at least one profile is required")
-        elif self.activeProfileId not in profile_ids:
+        if self.activeProfileId is not None and self.activeProfileId not in profile_ids:
             p.append(f"active profile '{self.activeProfileId}' does not exist")
         return p
 
@@ -341,6 +348,14 @@ class LibraryService:
                 f"{self.path} is not valid JSON (line {exc.lineno}, column {exc.colno}): {exc.msg}"
             ) from exc
         lib = Library.from_dict(data)
+        for prof in lib.profiles:  # libraries created before packs existed
+            if prof.id == catalog.ORIGINAL_PROFILE_ID and prof.pack is None:
+                prof.pack = dict(catalog.ORIGINAL_PACK)
+        retired = {g.id for g in lib.gestures if g.detector.type == "rule" and g.detector.rule in catalog.RETIRED_RULES}
+        if retired:  # in memory only; written with the next change
+            lib.gestures = [g for g in lib.gestures if g.id not in retired]
+            for prof in lib.profiles:
+                prof.bindings = {gid: iid for gid, iid in prof.bindings.items() if gid not in retired}
         problems = lib.problems()
         if problems:
             raise LibraryError(f"Invalid library in {self.path}", problems)
@@ -365,12 +380,19 @@ class LibraryService:
             raise
         return self.path
 
-    def seed(self, overwrite: bool = False) -> Library:
-        """Create the library from the built-in gestures, ``memes/`` and the
-        original mapping. Copies the media into the managed folder."""
+    def seed(self, overwrite: bool = False, original: bool = False) -> Library:
+        """Create a new library: only the built-in gestures, no profile
+        (profiles come from packs or are created by the user). With
+        ``original``, also copy ``memes/`` and the original mapping, as the
+        "original" pack of the store."""
         if self.path.exists() and not overwrite:
             raise LibraryError(f"{self.path} already exists")
         self.media_dir.mkdir(parents=True, exist_ok=True)
+        gestures = [Gesture(gid, name, Detector("rule", rule)) for gid, name, rule in catalog.BUILTIN_GESTURES]
+        if not original:
+            lib = Library(gestures=gestures)  # no profile until a pack is installed or one is created
+            self.save(lib)
+            return lib
         images = []
         missing = []
         for iid, name, source in catalog.SEED_IMAGES:
@@ -385,7 +407,7 @@ class LibraryService:
             raise LibraryError("Seed media files are missing", missing)
         lib = Library(
             activeProfileId=catalog.ORIGINAL_PROFILE_ID,
-            gestures=[Gesture(gid, name, Detector("rule", rule)) for gid, name, rule in catalog.BUILTIN_GESTURES],
+            gestures=gestures,
             images=images,
             profiles=[
                 Profile(
@@ -393,6 +415,7 @@ class LibraryService:
                     catalog.ORIGINAL_PROFILE_NAME,
                     catalog.ORIGINAL_NEUTRAL_IMAGE,
                     dict(catalog.ORIGINAL_BINDINGS),
+                    dict(catalog.ORIGINAL_PACK),
                 )
             ],
         )
@@ -409,6 +432,10 @@ class LibraryService:
     def resolve(self, lib: Library, profile_id: str | None = None) -> ResolvedProfile:
         """Resolve a profile (default: the active one) into absolute files,
         checking that every file it uses exists."""
+        enabled = {g.id: g for g in lib.gestures if g.enabled}
+        rules = {g.detector.rule: g.id for g in enabled.values() if g.detector.type == "rule"}
+        if not (profile_id or lib.activeProfileId):  # no profile yet: neutral output only
+            return ResolvedProfile("", "", {}, None, {}, rules)
         prof = lib.profile(profile_id or lib.activeProfileId)
         enabled = {g.id: g for g in lib.gestures if g.enabled}
         bindings = {gid: iid for gid, iid in prof.bindings.items() if gid in enabled}
@@ -427,7 +454,7 @@ class LibraryService:
             bindings=bindings,
             neutral=prof.neutralImageId,
             files=files,
-            rule_to_gesture={g.detector.rule: g.id for g in enabled.values() if g.detector.type == "rule"},
+            rule_to_gesture=rules,
         )
 
     # ---- images ----------------------------------------------------------------
@@ -564,6 +591,8 @@ class LibraryService:
             else:
                 prof = Profile(profile_id, name or profile_id)
             lib.profiles.append(prof)
+            if lib.activeProfileId is None:  # the first profile becomes the active one
+                lib.activeProfileId = profile_id
             return prof
 
         return self._mutate(apply)

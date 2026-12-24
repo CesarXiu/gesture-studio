@@ -10,9 +10,9 @@ Item {
     readonly property var prof: {
         const list = backend.profiles
         for (let i = 0; i < list.length; i++) if (list[i].active) return list[i]
-        return list.length ? list[0] : null
+        return null
     }
-    readonly property var tiles: prof ? [{ gestureId: "", gesture: "Sin gesto", enabled: true,
+    readonly property var tiles: prof ? [{ gestureId: "", gesture: "Sin gesto", enabled: true, emoji: "😐",
                                            imageId: prof.neutralImageId, imageUrl: prof.neutralUrl }].concat(prof.rows) : []
 
     ColumnLayout {
@@ -55,7 +55,7 @@ Item {
                     spacing: 12
                     Icon { glyph: Theme.iWarning; color: Theme.error; size: 18 }
                     Txt { text: modelData; Layout.fillWidth: true; font.pixelSize: 13 }
-                    GhostButton { text: "Ir a Ajustes"; compact: true; onClicked: backend.currentPage = 4 }
+                    GhostButton { text: "Ir a Ajustes"; compact: true; onClicked: backend.currentPage = 3 }
                 }
             }
         }
@@ -74,6 +74,7 @@ Item {
                 padding: 18
 
                 RowLayout {
+                    visible: backend.profiles.length > 0
                     Layout.fillWidth: true
                     spacing: 12
                     AppCombo {
@@ -94,12 +95,43 @@ Item {
                     Item { Layout.fillWidth: true }
                 }
                 Txt {
+                    visible: page.prof !== null
                     text: "Toca una tarjeta para cambiar su imagen en este perfil."
                     color: Theme.muted; font.pixelSize: 12
                 }
 
+                // ---- no profile yet: packs or a new profile
+                ColumnLayout {
+                    visible: page.prof === null
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 12
+                    Item { Layout.fillHeight: true }
+                    Icon { glyph: Theme.iProfile; size: 40; color: Theme.purpleLight; Layout.alignment: Qt.AlignHCenter }
+                    Txt {
+                        text: backend.profiles.length ? "Elige un perfil" : "Aún no tienes perfiles"
+                        font.pixelSize: 20; font.bold: true; Layout.alignment: Qt.AlignHCenter
+                    }
+                    Txt {
+                        text: "Un perfil decide qué imagen sale en OBS con cada gesto. Instala un paquete listo para usar o crea uno y ponle tus imágenes."
+                        color: Theme.muted; horizontalAlignment: Text.AlignHCenter
+                        Layout.fillWidth: true; Layout.maximumWidth: 420; Layout.alignment: Qt.AlignHCenter
+                    }
+                    RowLayout {
+                        spacing: 10
+                        Layout.alignment: Qt.AlignHCenter
+                        PrimaryButton { text: "Ver paquetes"; glyph: Theme.iStore; onClicked: backend.currentPage = 2 }
+                        GhostButton {
+                            text: "Crear perfil"; glyph: Theme.iAdd
+                            onClicked: prompt.ask("Nuevo perfil", "", (name) => backend.createAndActivateProfile(name))
+                        }
+                    }
+                    Item { Layout.fillHeight: true }
+                }
+
                 GridView {
                     id: grid
+                    visible: page.prof !== null
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
@@ -134,6 +166,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 source: modelData.imageUrl
+                                placeholder: modelData.emoji || ""
                                 emptyText: cell.neutral ? "Solo fondo" : "Sin imagen"
                                 Pill {
                                     visible: cell.now
@@ -232,7 +265,7 @@ Item {
                             glyph: Theme.iCamera
                             ToolTip.visible: hovered
                             ToolTip.text: "Elegir otra cámara en Ajustes."
-                            onClicked: backend.currentPage = 4
+                            onClicked: backend.currentPage = 3
                         }
                     }
                     Txt {

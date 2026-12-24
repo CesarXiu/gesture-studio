@@ -10,13 +10,10 @@ Card 1.0 Card.qml
 ChristmasTree 1.0 ChristmasTree.qml
 ConfirmDialog 1.0 ConfirmDialog.qml
 GestureDialog 1.0 GestureDialog.qml
-GesturesPage 1.0 GesturesPage.qml
 GhostButton 1.0 GhostButton.qml
 HomePage 1.0 HomePage.qml
 Icon 1.0 Icon.qml
-ImageDialog 1.0 ImageDialog.qml
 ImagePicker 1.0 ImagePicker.qml
-ImagesPage 1.0 ImagesPage.qml
 LivePreview 1.0 LivePreview.qml
 MediaThumb 1.0 MediaThumb.qml
 NavItem 1.0 NavItem.qml
@@ -32,3 +29,5 @@ SetupWizard 1.0 SetupWizard.qml
 TextPrompt 1.0 TextPrompt.qml
 Toast 1.0 Toast.qml
 Txt 1.0 Txt.qml
+PacksPage 1.0 PacksPage.qml
+ExportDialog 1.0 ExportDialog.qml

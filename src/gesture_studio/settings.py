@@ -23,6 +23,7 @@ INPUT_BACKENDS = ("dshow", "msmf", "any")
 OUTPUT_BACKENDS = ("obs", "unitycapture", "window")
 OUTPUT_MODES = ("content_only", "webcam_overlay")
 NEUTRAL_MODES = ("asset", "background")
+FACE_MODES = ("auto", "on")  # auto: load the face model only when something uses it
 
 _COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -64,6 +65,8 @@ class DetectionSettings:
     fps: int = 30
     stableFrames: int = 5
     neutralFallbackMs: int = 600
+    maxWidth: int = 640           # frames are downscaled to this width for detection; 0 = full
+    face: str = "auto"
 
 
 @dataclass
@@ -76,6 +79,8 @@ class AppPreferences:
     launchAtLogin: bool = False         # start with Windows (current user)
     setupDone: bool = False             # first-run assistant completed
     sidebarWidth: int = 248             # side menu width in px; 80 = icons only
+    # where the Packs page looks for gesture packs (see packsource.parse_source)
+    packSources: list = field(default_factory=lambda: ["CesarXiu/gesture-studio-store"])
     streamerMode: str = "off"          # off, auto, always
     obsPort: int = 4455
     obsPassword: str = ""
@@ -179,7 +184,14 @@ class AppSettings:
         check_int("detection.fps", d.fps, 1, 120)
         check_int("detection.stableFrames", d.stableFrames, 1, 120)
         check_int("detection.neutralFallbackMs", d.neutralFallbackMs, 0, 60000)
+        if d.maxWidth != 0:
+            check_int("detection.maxWidth", d.maxWidth, 320, 3840)
+        check_choice("detection.face", d.face, FACE_MODES)
         check_int("app.sidebarWidth", self.app.sidebarWidth, 80, 360)
+        src = self.app.packSources
+        if not isinstance(src, list) or len(src) > 20 or not all(
+                isinstance(x, str) and 0 < len(x.strip()) <= 300 for x in src):
+            p.append("app.packSources must be a list of up to 20 links or user/repo texts")
         check_choice("app.streamerMode", self.app.streamerMode, ("off", "auto", "always"))
         check_int("app.obsPort", self.app.obsPort, 1, 65535)
         if not isinstance(self.app.obsPassword, str):

@@ -23,6 +23,9 @@ RULE_IDS = (
     "spinCat",
 )
 
+# Rules that read the face landmarks (the rest only need the hands).
+FACE_RULES = frozenset({"shhh", "handCoverFace", "twoHandsOnHead", "sideEyeCat", "sideEyeCatFlip"})
+
 # (gesture id, display name, rule id) - seed of the gesture catalog
 BUILTIN_GESTURES = (
     ("rockstar", "Rockstar / shaka", "rockstar"),
@@ -36,8 +39,11 @@ BUILTIN_GESTURES = (
     ("handStretchedOut", "Palma abierta", "handStretchedOut"),
     ("sideEyeCat", "Mirada de reojo (derecha)", "sideEyeCat"),
     ("sideEyeCatFlip", "Mirada de reojo (izquierda)", "sideEyeCatFlip"),
-    ("spinCat", "Girar en la silla", "spinCat"),
 )
+
+# Rules the app no longer offers (the prototypes still use them): their
+# built-in gesture is removed from existing libraries when they are loaded.
+RETIRED_RULES = frozenset({"spinCat"})
 
 # (image id, display name, file in memes/) - seed of the image library
 SEED_IMAGES = (
@@ -55,12 +61,22 @@ SEED_IMAGES = (
     ("hand-stretched-out", "Hand stretched out", "hand stretched out, palm facing up .jpg"),
     ("side-eye-cat", "Side eye cat", "side eye cat.jpg"),
     ("side-eye-cat-flipped", "Side eye cat flipped", "side eye cat flipped.jpg"),
-    ("spin-cat", "Spin cat (video)", "spin cat.mov"),
     ("laugh-and-point", "Laugh and point", "laugh and point .jpg"),
 )
 
 ORIGINAL_PROFILE_ID = "original"
 ORIGINAL_PROFILE_NAME = "Original"
+# A new library starts with the built-in gestures and no profile; the
+# first-run assistant offers the store packs (see packsource). Libraries made
+# by an earlier version start with this empty profile, which is removed when
+# the first pack is installed from the assistant.
+STARTER_PROFILE_ID = "mi-perfil"
+STARTER_PROFILE_NAME = "Mi perfil"
+
+# ``library init --original`` (and libraries created before packs existed)
+# use the legacy memes/ profile, which is the "original" pack of the official store, so a newer
+# version published there shows up as an update
+ORIGINAL_PACK = {"id": "original", "version": "1.0.0", "source": "CesarXiu/gesture-studio-store"}
 ORIGINAL_NEUTRAL_IMAGE = "pokercat"
 # one image per gesture (the first variant of the prototype's random choice)
 ORIGINAL_BINDINGS = {
@@ -75,7 +91,6 @@ ORIGINAL_BINDINGS = {
     "handStretchedOut": "hand-stretched-out",
     "sideEyeCat": "side-eye-cat",
     "sideEyeCatFlip": "side-eye-cat-flipped",
-    "spinCat": "spin-cat",
 }
 
 # ---- legacy mapping used by the prototypes (gesture_meme.py, obs_overlay.py)

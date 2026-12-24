@@ -385,14 +385,24 @@ La versión de referencia puede quedar temporalmente disponible como prototipo p
 - Hardware: tipos de resultado reales de MediaPipe compatibles; sesión de 8 s con webcam índice 1 y OBS Virtual Camera con gestos por ejemplos cargados a 30 FPS de captura, detección y salida.
 - Pendiente: registrar y probar gestos reales con la webcam del usuario (aplazado por el usuario hasta tener la interfaz), recalibrar umbrales con datos reales y pruebas automatizadas.
 
-### Fase 3 — Persistencia, importación y exportación (aplazada)
+### Fase 3 — Persistencia, importación y exportación (exportar/importar implementado)
 
 **Decisión (2026-12-22):** el usuario aplaza esta fase y prioriza la aplicación de escritorio. La fase 4 no depende de ella; exportar/importar se añadirá después como acciones de la página Perfiles.
+
+**Decisión (2026-12-23):** se implementan los paquetes `.gesturepack` con una tienda en GitHub. La tienda oficial es un repositorio aparte, `CesarXiu/gesture-studio-store` (`index.json` + `previews/` + `packs/`, generado con `studio.py packs store`); la app admite además otras fuentes: repositorios, carpetas y releases de GitHub, un `index.json` en cualquier URL HTTPS y enlaces directos a paquetes. Un paquete es un perfil con sus imágenes, gestos asignados y ejemplos de gestos propios; importar siempre crea un perfil nuevo y guarda su origen (`Profile.pack`) para marcar «Instalado» o «Nueva versión». Módulos: `packs.py` (formato, exportar, importar validado, generar la tienda), `packsource.py` (fuentes y descargas), `ui/store.py` + `PacksPage.qml` + `ExportDialog.qml`.
+
+**Resultados (2026-12-23, simulados y estáticos):** exportar el perfil del usuario dio un paquete de 1,6 MB (13 gestos, 14 imágenes, 40 ejemplos) sin rutas locales; importarlo en una biblioteca temporal creó el perfil y reutilizó las 13 imágenes idénticas; reimportarlo no duplicó gestos ni imágenes. Se rechazaron sin tocar la biblioteca un ZIP con `../`, un ejecutable, un paquete sin manifiesto, un archivo que no es ZIP, otra versión de formato, imágenes falsas y un ZIP de 250 MB comprimido. Las fuentes se probaron con respuestas de GitHub simuladas (índice, carpeta `packs/`, solo releases, repositorio inexistente, hash incorrecto). Interfaz sin pantalla: listado, instalación con oferta de activarlo, fuentes y exportación. Pendiente: probar con el repositorio real de la tienda y con red real, y asociar `.gesturepack` al hacer doble clic (con el instalador).
+
+**Decisión (2026-12-23):** una instalación nueva empieza vacía (gestos incluidos + «Mi perfil» sin imágenes) y el asistente inicial ofrece los paquetes de la tienda, con «Continuar sin paquetes»; los memes de `memes/` pasan a ser el paquete `original` de la tienda (`library init --original` conserva el perfil heredado para trabajar sin red). Actualizar un paquete reemplaza en su sitio el perfil instalado (`import_pack(replace_profile=…)`) cuando la versión publicada es mayor; exportar un perfil que vino de un paquete conserva su id. **Resultados (simulados):** biblioteca nueva vacía; el asistente lista la tienda simulada, instala y activa el primer paquete y elimina «Mi perfil» sin tocar; sin red muestra el aviso y permite continuar; actualizar el perfil `original` de 1.0.0 a 1.1.0 lo reemplazó en su sitio, conservando el nombre y el perfil activo.
+
+**Decisión (2026-12-23, revisión):** la biblioteca nueva no tiene perfiles (`activeProfileId` nulo); el motor publica solo el fondo hasta que se instala o crea el primer perfil, que se activa automáticamente. Los gestos sin imagen muestran un emoji genérico. «Girar en la silla» (`spinCat`) sale del catálogo de la aplicación (se conserva la regla para los prototipos). La tienda `CesarXiu/gesture-studio-store` está publicada con «Gatos clásicos» 1.0.0 (11 gestos, sin «Like» ni el vídeo). **Resultados:** con red real, la tienda se lista, se descarga verificando el SHA-256 y se instala; con cámara y salida simuladas, el motor arranca sin perfil y aplica en caliente el paquete al instalarlo.
+
+**Decisión (2026-12-23, menú):** Gestos e Imágenes dejan de ser secciones: todo se hace desde **Perfiles** (tarjetas de perfil, cuadrícula de gestos del perfil elegido con «Nuevo gesto», ventana del gesto con su imagen en ese perfil y sus ajustes globales; las imágenes se añaden y eliminan desde el selector). «Poses a ignorar» pasa a Ajustes → Avanzado. Menú: Inicio · Perfiles · Paquetes · Ajustes · Acerca de. El modelo de datos no cambia (gestos e imágenes siguen siendo globales). **Resultados (sin pantalla):** capturas de Perfiles vacío, con perfil, ventana del gesto y selector de imágenes sin errores de QML.
 
 - [ ] Migraciones del esquema de `library.json` (o paso a SQLite si el volumen de muestras lo requiere).
 - [x] Operaciones CRUD de perfiles, gestos (activar/renombrar) e imágenes (adelantado en la fase 2).
 - [x] Carga y cambio del perfil activo (adelantado en la fase 2).
-- [ ] Exportación e importación validadas de perfiles con sus gestos, muestras e imágenes (`.gesturepack`).
+- [x] Exportación e importación validadas de perfiles con sus gestos, muestras e imágenes (`.gesturepack`), y tienda en GitHub con fuentes configurables.
 
 ### Fase 4 — Aplicación de escritorio (implementada)
 

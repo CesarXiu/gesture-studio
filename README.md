@@ -2,7 +2,7 @@
 
 Aplicación de escritorio en desarrollo para Windows 10/11. Su objetivo es permitir que una persona registre sus propios gestos mediante una webcam, los asocie a contenido multimedia y publique el resultado como cámara virtual para OBS, incluso con la interfaz minimizada.
 
-**Estado actual:** fase 4 implementada: aplicación de escritorio (`studio_app.py`, PySide6 + QML) con asistente de primera configuración, inicio, gestos propios por ejemplos, imágenes, perfiles, ajustes, «Acerca de» y bandeja del sistema sobre el motor modular `src/gesture_studio/`. La fase 3 (exportar/importar y migraciones) se aplazó por decisión del usuario. Las pruebas unitarias también están aplazadas. Pendiente: la prueba del usuario con la interfaz y sus propios gestos.
+**Estado actual:** fase 4 implementada: aplicación de escritorio (`studio_app.py`, PySide6 + QML) con asistente de primera configuración, inicio, gestos propios por ejemplos, imágenes, perfiles, ajustes, «Acerca de» y bandeja del sistema sobre el motor modular `src/gesture_studio/`. De la fase 3 están los paquetes `.gesturepack`: exportar e importar perfiles y una tienda en GitHub con fuentes configurables; las migraciones siguen aplazadas. Las pruebas unitarias también están aplazadas. Pendiente: la prueba del usuario con la interfaz y sus propios gestos.
 
 ## Abrir la aplicación
 
@@ -12,14 +12,13 @@ Aplicación de escritorio en desarrollo para Windows 10/11. Su objetivo es permi
 .\.venv\Scripts\python.exe studio_app.py --dev     # desarrollo: recarga al guardar
 ```
 
-La primera vez se abre un asistente: busca las cámaras y propone la que da imagen, comprueba la cámara virtual de OBS y deja la app lista para detectar. Después:
+La primera vez se abre un asistente: busca las cámaras y propone la que da imagen, comprueba la cámara virtual de OBS y ofrece los **paquetes de la tienda** para instalar los que quieras (el primero queda activo) o **continuar sin paquetes**. Una instalación nueva empieza sin perfiles: solo los 11 gestos incluidos, que muestran un emoji genérico mientras no tienen imagen. Inicio invita a instalar un paquete o crear un perfil; el primer perfil que instalas o creas queda activo, y mientras no hay ninguno OBS recibe solo el fondo. Sin internet, el asistente lo indica y se puede seguir. Después:
 
 1. **Iniciar** (barra lateral, bajo el nombre; siempre visible). La barra lateral cambia de ancho arrastrando su borde derecho (por debajo de cierto ancho se queda en solo iconos; doble clic alterna) y lo recuerda al reabrir; contraída, el botón redondo muestra el estado con un anillo de color. En OBS añade un «Dispositivo de captura de vídeo» con **OBS Virtual Camera** (sin pulsar «Iniciar cámara virtual» en OBS).
    **Inicio** es la vista para el directo: selector de perfil (con «+» para crear uno nuevo copiando el actual) y los gestos e imágenes del perfil activo (la tarjeta del gesto detectado se ilumina y tocar una cambia su imagen), «Lo que ve OBS», tu cámara en pequeño y «Conexión» con «Recargar» (reabre cámara y salida), «Probar OBS» y «Cambiar» (cámara).
-2. **Gestos**: toca un gesto para cambiar su imagen, desactivarlo o, si es propio, ajustar su sensibilidad y grabar más ejemplos. **Nuevo gesto**: nombre, una o dos manos, captura guiada de 20 ejemplos, prueba en vivo y elección de imagen. **Poses a ignorar** graba ejemplos negativos.
-3. **Imágenes**: añadir, renombrar y eliminar (indica dónde se usa cada una).
-4. **Perfiles**: tarjetas de perfil (activar, duplicar, renombrar, eliminar) y la imagen de cada gesto y la neutral en el perfil elegido. El perfil activo también se cambia desde Inicio o desde la bandeja sin cortar OBS.
-5. **Ajustes**: cámara (con foto de cada una), qué se envía a OBS, color de fondo y comportamiento de la app; los valores técnicos están en «Avanzado». Los cambios se guardan solos; si afectan a la sesión en marcha aparece «Reiniciar ahora».
+2. **Perfiles**: todo lo necesario para armar tu propio paquete. Arriba las tarjetas de tus perfiles y «Nuevo perfil»; abajo, el perfil elegido con sus acciones (activar, renombrar, duplicar, **exportar como paquete**, eliminar) y la cuadrícula de gestos: «Sin gesto» (imagen neutral), cada gesto con su imagen (o un emoji genérico si no tiene) y la tarjeta **Nuevo gesto** (nombre, una o dos manos, captura guiada de 20 ejemplos, prueba en vivo e imagen para ese perfil). Tocar un gesto abre su ventana: imagen en ese perfil, nombre, activarlo o desactivarlo y, si es propio, sensibilidad y ejemplos. Los gestos son de toda la app (valen para todos los perfiles); la imagen es de cada perfil. Las imágenes se añaden y se eliminan desde el selector de imagen, que indica dónde se usa cada una. El perfil activo también se cambia desde Inicio o desde la bandeja sin cortar OBS.
+3. **Paquetes**: la tienda de paquetes (`.gesturepack`). Muestra los paquetes de la tienda oficial (`CesarXiu/gesture-studio-store` en GitHub) y de las fuentes que añadas (otro repositorio, una carpeta, sus releases o un `index.json`), e importa archivos o enlaces directos. Instalar un paquete siempre crea un perfil nuevo; luego ofrece activarlo. Ver [Paquetes de gestos](#paquetes-de-gestos-gesturepack).
+4. **Ajustes**: cámara (con foto de cada una), qué se envía a OBS, color de fondo y comportamiento de la app; los valores técnicos están en «Avanzado», junto con **Poses a ignorar** (ejemplos negativos para los gestos propios). Los cambios se guardan solos; si afectan a la sesión en marcha aparece «Reiniciar ahora».
 
    **Modo streamer** permite ocultar las vistas de la webcam (incluida la vista de salida si incluye la cámara) sin detener la detección ni cambiar la publicación hacia OBS. «Siempre activo» oculta las vistas; «Automático» consulta la escena de programa de OBS, sus fuentes habilitadas, grupos y monitores capturados. Para el automático, activa el servidor en OBS → Herramientas → Configuración del servidor WebSocket, e indica el puerto (4455 por defecto) y contraseña en Gesture Studio. La conexión es local (`127.0.0.1`); los ajustes se guardan en el archivo JSON local. Si OBS no responde o el monitor no puede identificarse, la vista queda cubierta. Las transiciones de escena pueden introducir un breve retraso en el modo automático.
 
@@ -29,7 +28,7 @@ Con `--dev`, guardar un archivo `.qml` (`src/gesture_studio/ui/qml/`) recarga la
 
 Cerrar la ventana la deja funcionando en la bandeja (configurable) y libera la interfaz QML, sus imágenes y sus previsualizaciones de cámara. El motor y el perfil activo siguen funcionando; abrirla desde la bandeja reconstruye la ventana con la página y la configuración actuales. Si hay un editor o asistente abierto, la ventana se conserva temporalmente para que puedas terminar la edición. **Salir** en el menú de la bandeja detiene el motor y libera la webcam. Solo puede haber una instancia abierta: abrirla de nuevo restaura la interfaz del proceso existente. Opciones en Ajustes → Aplicación: abrir minimizada (sin cargar la interfaz), empezar a detectar al abrir e iniciar con Windows (entrada en `HKCU\...\Run`). El registro de eventos se guarda en `%LOCALAPPDATA%\GestureStudio\gesture-studio.log`. `--minimized`, `--config` y `--data-dir` funcionan como en la consola.
 
-Para ahorrar memoria, la interfaz se dibuja con el renderizador de software de Qt (no carga el controlador gráfico en el proceso); con `GESTURE_STUDIO_GPU=1` se usa la GPU. El motor carga las imágenes del perfil reducidas al tamaño de salida en una caché acotada y abre cada video solo mientras se muestra su gesto, con un hilo de decodificación. Detalles y mediciones en [docs/ANALISIS_RENDIMIENTO.md](docs/ANALISIS_RENDIMIENTO.md).
+Para ahorrar memoria, la interfaz se dibuja con el renderizador de software de Qt (no carga el controlador gráfico en el proceso); con `GESTURE_STUDIO_GPU=1` se usa la GPU. El motor carga las imágenes del perfil reducidas al tamaño de salida en una caché acotada y abre cada video solo mientras se muestra su gesto, con un hilo de decodificación. MediaPipe trabaja sobre el fotograma reducido a 640 px de ancho y el modelo de cara (~32 MB) solo se carga si algún gesto de cara (silencio, mano sobre la cara, dos manos sobre la cabeza, mirada de reojo) tiene imagen en el perfil activo o se envía la cámara con la imagen; ambos se pueden cambiar en Ajustes → Avanzado. Detalles y mediciones en [docs/ANALISIS_RENDIMIENTO.md](docs/ANALISIS_RENDIMIENTO.md).
 
 El logo está en `assets/logo.png`; la app lo usa en la ventana, la bandeja y «Acerca de», y sus colores definen el tema (`ui/qml/Theme.qml`). Los textos de «Acerca de» se editan en `src/gesture_studio/ui/about.py`. Para accesos directos e instalador se usa `assets/gesture-studio.ico`. Si cambias el logo, reemplaza `logo.png` y ejecuta `.\.venv\Scripts\python.exe tools\export_icon.py`.
 
@@ -100,7 +99,7 @@ La rama de ventanas corresponde a `gesture_meme.py` y la de cámara virtual a `o
 | `twoHandsOnHead` | Ambas manos sobre la cabeza. |
 | `handStretchedOut` | Palma abierta. |
 | `sideEyeCat`, `sideEyeCatFlip` | Giro de cabeza hacia un lado u otro. |
-| `spinCat` | Movimiento horizontal sostenido, estimado por flujo óptico. |
+| `spinCat` | Movimiento horizontal sostenido, estimado por flujo óptico. Solo en los prototipos: la aplicación ya no lo ofrece como gesto. |
 
 El detector utiliza ángulos, distancias relativas, umbrales y un orden de prioridad predefinido. Los gestos se estabilizan durante cinco fotogramas consecutivos y hay un retorno al estado neutral después de 600 ms. Las asociaciones se definen en el diccionario `GESTURE_MEMES`.
 
@@ -152,7 +151,7 @@ Limitaciones: OpenCV no ofrece nombres de webcam, por lo que se identifican por 
 
 ### Gestos, imágenes y perfiles
 
-Hay un catálogo global de gestos, una biblioteca global de imágenes y perfiles que asocian cada gesto a una imagen. Dentro de un perfil un gesto tiene como máximo una imagen; una misma imagen puede usarse en varios gestos y perfiles. Se guarda en `%LOCALAPPDATA%\GestureStudio\library.json` y las imágenes se copian a `%LOCALAPPDATA%\GestureStudio\media\`. Si no existe, se crea automáticamente con los 12 gestos de reglas del prototipo, todas las imágenes de `memes/` y el perfil activo `original`.
+Hay un catálogo global de gestos, una biblioteca global de imágenes y perfiles que asocian cada gesto a una imagen. Dentro de un perfil un gesto tiene como máximo una imagen; una misma imagen puede usarse en varios gestos y perfiles. Se guarda en `%LOCALAPPDATA%\GestureStudio\library.json` y las imágenes se copian a `%LOCALAPPDATA%\GestureStudio\media\`. Si no existe, se crea con los 11 gestos de reglas y sin perfiles; `studio.py library init --original` crea además las imágenes de `memes/` y el perfil `original`. El gesto «Girar en la silla» (`spinCat`) ya no forma parte del catálogo y se quita de las bibliotecas existentes al cargarlas.
 
 ```powershell
 .\.venv\Scripts\python.exe studio.py gestures list                       # catálogo e imagen en el perfil activo
@@ -160,7 +159,7 @@ Hay un catálogo global de gestos, una biblioteca global de imágenes y perfiles
 .\.venv\Scripts\python.exe studio.py images add C:\ruta\gato.png "Gato" --id gato
 .\.venv\Scripts\python.exe studio.py profiles create streaming --name "Streaming" --copy-from original
 .\.venv\Scripts\python.exe studio.py profiles bind streaming fist gato     # puño -> gato en ese perfil
-.\.venv\Scripts\python.exe studio.py profiles unbind streaming spinCat     # ese gesto mostrará la neutral
+.\.venv\Scripts\python.exe studio.py profiles unbind streaming shhh        # ese gesto mostrará la neutral
 .\.venv\Scripts\python.exe studio.py profiles neutral streaming none       # neutral = color de fondo
 .\.venv\Scripts\python.exe studio.py profiles show streaming
 .\.venv\Scripts\python.exe studio.py profiles use streaming                # cambia el perfil activo
@@ -189,6 +188,30 @@ Un gesto nuevo se crea sin programar: se registra con ejemplos de la webcam y en
 - Con `studio.py run` en marcha, los gestos y muestras nuevos se aplican en ~1 s. La línea de estado (`--stats 5`) muestra el gesto por ejemplos más cercano, su similitud y el motivo de aceptación o rechazo.
 
 Con `studio.py run` en marcha, cualquier cambio guardado desde otra consola (`profiles use`, `bind`, desactivar un gesto…) se aplica en ~1 s sin reiniciar la webcam ni la cámara virtual. Si el cambio es inválido (por ejemplo, falta un archivo), se ignora y se mantiene el perfil anterior. Un gesto desactivado o sin imagen en el perfil activo muestra la imagen neutral.
+
+### Paquetes de gestos (`.gesturepack`)
+
+Un paquete comparte un perfil: sus imágenes y vídeos, la imagen neutral, los gestos asignados y los ejemplos de los gestos propios (vectores de puntos de la mano, nunca fotos). No lleva rutas de tu equipo, ajustes, ejemplos negativos ni código. Es un ZIP con `manifest.json`, `preview.jpg` y `media/` (formato descrito en `src/gesture_studio/packs.py`).
+
+- **Exportar:** Perfiles → «Exportar» (nombre, autor, versión y descripción), o `studio.py packs export PERFIL archivo.gesturepack --name "…" --author "…" --version 1.0.0`.
+- **Importar:** Paquetes → «Importar archivo» / «Desde enlace», o `studio.py packs import archivo.gesturepack [--activate]`. Se valida todo antes de tocar la biblioteca: estructura del ZIP (sin rutas fuera de la carpeta, sin ejecutables, límites de tamaño y de compresión), manifiesto, gestos, ejemplos y que cada imagen se pueda abrir y coincida con su SHA-256. Los gestos de reglas se enlazan con los tuyos; los gestos propios se crean con un id nuevo (o se reutilizan si ya tienes uno con los mismos ejemplos); las imágenes idénticas a las que ya tienes no se duplican.
+- **Fuentes** (Paquetes → «Añadir fuente»): `usuario/repo` o su enlace de GitHub (lee `index.json` en la raíz; si no hay, lista `packs/`; si tampoco, los `.gesturepack` de sus releases), una carpeta `https://github.com/usuario/repo/tree/main/carpeta`, `https://github.com/usuario/repo/releases`, o la URL de un `index.json`. Solo HTTPS; la descarga se comprueba con el SHA-256 del índice. Listar repositorios usa la API pública de GitHub (unas 60 consultas por hora sin cuenta). La red solo se usa al abrir Paquetes o al pulsar «Actualizar», «Instalar» o «Desde enlace».
+
+**Actualizar:** un perfil instalado desde un paquete guarda su id y versión. Si la tienda publica una versión mayor (comparación numérica: 1.1.0 > 1.0.0), la tarjeta muestra «Nueva versión» y «Actualizar» reemplaza las imágenes asignadas de ese perfil, conservando su nombre y si está activo (se aplica en caliente); tus cambios en ese perfil se pierden y nada se borra de la biblioteca. Exportar un perfil que vino de un paquete conserva su id y propone la siguiente versión, así que al publicarlo se ofrece como actualización. Las bibliotecas creadas antes de los paquetes tratan su perfil «Original» como el paquete `original` 1.0.0.
+
+**El paquete «original»:** los memes de `memes/` ya no se copian en una instalación nueva; se publican en la tienda como el paquete `original`. Para generarlo: `studio.py --data-dir carpeta-temporal library init --original` y `studio.py --data-dir carpeta-temporal packs export original ..\gesture-studio-store\packs\original.gesturepack --name "Gatos clásicos" --author Cesar --version 1.0.0` (o exporta tu propio perfil «Original», que ya tiene el id `original`). `library init --original` también sirve para trabajar sin red.
+
+**Publicar en la tienda** (repositorio `CesarXiu/gesture-studio-store`, que lee la app por defecto):
+
+```powershell
+# 1. exporta tus perfiles a la carpeta packs/ del repositorio de la tienda (clonado en ..\gesture-studio-store)
+.\.venv\Scripts\python.exe studio.py packs export original ..\gesture-studio-store\packs\gatos-clasicos.gesturepack --name "Gatos clásicos" --author Cesar --version 1.0.0
+# 2. genera index.json y previews/ (vuelve a ejecutarlo cada vez que añadas o actualices un paquete)
+.\.venv\Scripts\python.exe studio.py packs store ..\gesture-studio-store --name "Tienda de Gesture Studio"
+# 3. commit + push del repositorio de la tienda
+```
+
+GitHub no admite archivos de más de 100 MB en un repositorio (avisa desde 50 MB) y los enlaces de Git LFS no se descargan directamente: para paquetes con vídeos grandes, reduce los vídeos o publica el `.gesturepack` como archivo de una release (la app también los encuentra ahí). Para actualizar un paquete, exporta con una versión mayor: la tienda lo marca como «Nueva versión» y al instalarlo se añade como un perfil nuevo.
 
 ### Probar la detección original
 

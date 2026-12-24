@@ -27,6 +27,7 @@ from . import about, autostart
 from .common import run_async
 from .obs_monitor import ObsMonitor, should_cover
 from .session import CaptureSession
+from .store import Store
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +35,19 @@ STATE_TEXT = {STARTING: "Iniciando…", RUNNING: "Activo", RECONNECTING: "Recone
               STOPPING: "Deteniendo…", ERROR: "Error"}
 ENGINE_SECTIONS = ("input", "output", "detection")
 SIDE_TEXT = {"any": "Cualquier mano", "left": "Mano izquierda", "right": "Mano derecha"}
+# Generic picture of each built-in gesture, shown while it has no image.
+GESTURE_EMOJI = {
+    "rockstar": "🤙", "oneFingerUp": "☝️", "fist": "✊", "shhh": "🤫", "muehehe": "👉👈",
+    "uwuCat": "🥺👉👈", "handCoverFace": "🤦", "twoHandsOnHead": "🙆", "handStretchedOut": "✋",
+    "sideEyeCat": "👀👉", "sideEyeCatFlip": "👈👀",
+}
+
+
+def gesture_emoji(g) -> str:
+    d = g.detector
+    if d.type == "rule":
+        return GESTURE_EMOJI.get(d.rule, "🖐️")
+    return "🙌" if d.hands == 2 else "🖐️"
 
 
 def _err(exc) -> str:
@@ -111,6 +125,7 @@ class Backend(QObject):
         self._reload_settings()
         self._reload_library()
         self._on_status(ctl.status)
+        self._store = Store(self)
 
     # ==== generic properties =====================================================
     def _ro(attr, signal):  # noqa: N805 - read-only property factory
@@ -255,6 +270,10 @@ class Backend(QObject):
     def capture(self):
         return self.session
 
+    @Property(QObject, constant=True)
+    def store(self):
+        return self._store
+
     def _get_page(self):
         return self._page
 
@@ -295,7 +314,7 @@ class Backend(QObject):
             "live": st.state == RUNNING, "error": st.state == ERROR,
             "gestureId": gesture or "", "gesture": self._names.get(gesture, gesture) if gesture else "",
             "imageUrl": self.media_url(st.image_id) if gesture else "",
-            "match": match, "exampleGestures": st.example_gestures,
+            "match": match, "exampleGestures": st.example_gestures, "faceTracking": st.face_tracking,
             "profile": st.profile_name or "", "outputDevice": st.output_device or "",
             "camera": "" if st.camera_index is None else f"Cámara {st.camera_index}",
             "cameraSize": f"{st.camera_size[0]}×{st.camera_size[1]}" if st.camera_size else "",
@@ -366,7 +385,7 @@ class Backend(QObject):
                 "sensitivity": float(d.sensitivity or 1.0), "samples": n,
                 "needsSamples": examples and n < MIN_SAMPLES,
                 "imageId": iid or "", "imageName": img_names.get(iid, "") if iid else "",
-                "imageUrl": self.media_url(iid),
+                "imageUrl": self.media_url(iid), "emoji": gesture_emoji(g),
             })
         gnames = self._names
         pnames = {p.id: p.name for p in lib.profiles}
@@ -383,11 +402,13 @@ class Backend(QObject):
         for p in lib.profiles:
             rows = [{"gestureId": g.id, "gesture": g.name, "enabled": g.enabled,
                      "imageId": p.bindings.get(g.id, ""), "imageName": img_names.get(p.bindings.get(g.id), ""),
-                     "imageUrl": self.media_url(p.bindings.get(g.id))} for g in lib.gestures]
+                     "imageUrl": self.media_url(p.bindings.get(g.id)), "emoji": gesture_emoji(g)}
+                    for g in lib.gestures]
             profiles.append({"id": p.id, "name": p.name, "active": p.id == lib.activeProfileId,
                              "neutralImageId": p.neutralImageId or "",
                              "neutralUrl": self.media_url(p.neutralImageId),
-                             "assigned": sum(1 for r in rows if r["imageId"]), "rows": rows})
+                             "assigned": sum(1 for r in rows if r["imageId"]), "rows": rows,
+                             "packId": (p.pack or {}).get("id", ""), "packVersion": (p.pack or {}).get("version", "")})
         self._gestures, self._images, self._profiles = gestures, images, profiles
         self._negatives = len(lib.samples_of(NEUTRAL_GESTURE))
         self.libraryChanged.emit()
@@ -500,14 +521,23 @@ class Backend(QObject):
     @Slot(str, str, str, result=str)
     def bindImage(self, pid, gid, iid):
         pid = pid or self._active
+        if not pid:
+            return self._no_profile()
         if iid:
             return self._apply(self.svc.bind, pid, gid, iid)
         if gid in self._lib().profile(pid).bindings:
             return self._apply(self.svc.unbind, pid, gid)
         return ""
 
+    def _no_profile(self) -> str:
+        msg = "Primero instala un paquete o crea un perfil."
+        self.toast.emit(msg, "error")
+        return msg
+
     @Slot(str, str, result=str)
     def setNeutral(self, pid, iid):
+        if not (pid or self._active):
+            return self._no_profile()
         return self._apply(self.svc.set_neutral, pid or self._active, iid or None)
 
     # -- gestures

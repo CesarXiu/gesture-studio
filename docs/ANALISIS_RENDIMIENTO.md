@@ -289,7 +289,43 @@ Con el renderizador de software la memoria tras cerrar ya no crece al repetir ap
 - Medir el motor completo con webcam y OBS Virtual Camera, en bandeja y con la ventana abierta, con la metodología de la sección 2.
 - Comprobar en uso real la fluidez de la interfaz con el renderizador de software y el primer fotograma del video al activar su gesto.
 
-## 9. Criterios para una implementación posterior
+## 9. Implementación de los puntos 6, 8 y 9 (23 de diciembre de 2026)
+
+### 9.1. Cambios
+
+| Cambio | Archivo | Detalle |
+| --- | --- | --- |
+| Detección sobre fotograma reducido | [tracking.py](../src/gesture_studio/tracking.py) | `MediaPipeTracker(max_width=640)` reduce el fotograma antes de convertirlo a RGB e inferir. La cámara, las vistas previas y el modo con webcam conservan su resolución. Ajuste `detection.maxWidth` (640 por defecto; 320–3840, o 0 para el fotograma completo), en Ajustes → Avanzado → «Resolución para detectar». |
+| Modelo facial condicional | [tracking.py](../src/gesture_studio/tracking.py), [engine.py](../src/gesture_studio/engine.py), [catalog.py](../src/gesture_studio/catalog.py) | Se carga solo si el modo es `webcam_overlay` o si algún gesto de las reglas faciales (`FACE_RULES`: silencio, mano sobre la cara, dos manos sobre la cabeza, mirada de reojo a ambos lados) tiene imagen en el perfil activo. Al cambiar de perfil se carga o libera en el hilo del observador, sin detener la detección ni la salida; un bloqueo protege el intercambio. Ajuste `detection.face` (`auto` u `on`), en «Detección de cara». `EngineStatus.face_tracking` indica si está cargado. La ventana de consola `gestures record/test` usa solo manos. |
+| Limpieza al detener | [engine.py](../src/gesture_studio/engine.py) | `_release` descarta el último fotograma publicado y el último reconocimiento. |
+
+Comportamiento a tener en cuenta: sin modelo facial, un dedo índice sobre la boca se reconoce como «Índice arriba» y una mano abierta delante de la cara como «Palma abierta». Con el modelo cargado, esas poses daban «Silencio» y «Mano sobre la cara», que sin imagen mostraban la neutral.
+
+### 9.2. Mediciones
+
+**Tracker aislado** (fotograma sintético de 720p, un proceso por configuración, 150 inferencias tras 10 de calentamiento; el fotograma no contiene manos, así que no se ejecuta el modelo de landmarks):
+
+| Configuración | RAM sobre la base | CPU por fotograma | Tiempo por fotograma | Hilos |
+| --- | ---: | ---: | ---: | ---: |
+| Manos + cara, fotograma completo (anterior) | +121,4 MB | 18,9 ms | 14,7 ms | 103 |
+| Manos + cara, 640 px | +120,9 MB | 16,2 ms | 13,6 ms | 96 |
+| Solo manos, fotograma completo | +89,1 MB | 16,2 ms | 12,7 ms | 68 |
+| Solo manos, 640 px | +88,8 MB | 13,3 ms | 11,6 ms | 61 |
+
+- Sin modelo facial: **−32,3 MB**, −2,7 a −2,9 ms de CPU por fotograma y 35 hilos menos. Coincide con el experimento de la sección 3.1 (−36,3 MB).
+- 640 px: −2,7 a −2,9 ms de CPU por fotograma (−15 %), **sin cambio apreciable de RAM** en esta prueba. Los buffers que se ahorran son de unos 2 MB por copia y MediaPipe reduce internamente la imagen igualmente. A 30 detecciones/s equivale a unos 85 ms de CPU por segundo, en torno a 0,7 puntos del total del equipo.
+- Juntos: −32,6 MB y −5,6 ms de CPU por fotograma (−30 %).
+
+**Motor con cámara y salida simuladas** (biblioteca temporal con el perfil original y una copia sin imágenes en los gestos faciales): la cara se liberó y se volvió a cargar en cada cambio de perfil (182–388 ms en el hilo del observador), sin errores y con la salida publicando entre 27 y 29 FPS. Al detener, el último fotograma y el último reconocimiento quedaron en `None`. Seis activaciones y desactivaciones del modelo mientras otro hilo procesaba fotogramas no produjeron errores ni crecimiento de memoria apreciable (+1,5 MB).
+
+**El perfil activo del usuario (Original) asigna imagen a los cinco gestos faciales**, así que con él el modelo sigue cargado. El ahorro se obtiene con perfiles que no asignan imagen a esos gestos, o desactivando los gestos faciales que no se usen.
+
+### 9.3. Pendiente
+
+- Verificar con la webcam real que el reconocimiento a 640 px se mantiene con manos pequeñas o alejadas; si empeora, elegir 960 px o «Completa de la cámara».
+- Medir el motor completo con dispositivos reales (sección 8.3).
+
+## 10. Criterios para una implementación posterior
 
 - Mantener la sesión de webcam y cámara virtual cuando se cierra o restaura la interfaz.
 - Conservar la resolución y frecuencia de salida configuradas, incluidos 30 FPS a 720p.

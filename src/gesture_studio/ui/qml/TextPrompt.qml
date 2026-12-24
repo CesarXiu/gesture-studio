@@ -1,15 +1,16 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Ask for a name. ask(title, label, initial, callback(text) -> error string).
+// Ask for a text. ask(title, initial, callback(text) -> error string, hint).
 AppPopup {
     id: d
     property var callback: null
     property string error: ""
     width: 460
 
-    function ask(title, initial, cb) {
+    function ask(title, initial, cb, hint) {
         d.title = title
+        d.subtitle = hint || ""
         field.text = initial || ""
         d.callback = cb
         d.error = ""

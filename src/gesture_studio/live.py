@@ -45,7 +45,7 @@ def _draw_hands(frame, hand_result):
 def _frames(settings: AppSettings):
     """Yield (frame, hand_result, observations) until the window closes."""
     cap = open_camera(settings.input)
-    tracker = MediaPipeTracker()
+    tracker = MediaPipeTracker(face=False)  # samples only use the hands
     cv2.namedWindow(WINDOW)
     try:
         while True:

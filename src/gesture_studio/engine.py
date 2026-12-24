@@ -22,7 +22,7 @@ import time
 from dataclasses import dataclass, field
 
 from .capture import CameraWorker, CaptureError, open_camera
-from .catalog import NEUTRAL_GESTURE
+from .catalog import FACE_RULES, NEUTRAL_GESTURE
 from .output import OutputError, PreviewWindowOutput, VideoOutput, create_output
 from .recognition import Recognizer
 from .examples import ExampleClassifier
@@ -46,6 +46,17 @@ PROFILE_POLL_S = 1.0
 def _media_size(settings: "AppSettings | None") -> tuple[int, int] | None:
     """Largest size media is ever drawn at: the output frame."""
     return None if settings is None else (settings.output.width, settings.output.height)
+
+
+def _needs_face(settings: AppSettings, profile: ResolvedProfile) -> bool:
+    """The face model is needed by the webcam overlay layout (the meme goes
+    on the side opposite to the head) and by face rules whose gesture has an
+    image in this profile; an unbound gesture would show the neutral image
+    anyway, so detecting it is not worth a second model."""
+    if settings.detection.face == "on" or settings.output.mode == "webcam_overlay":
+        return True
+    return any(gid in profile.bindings
+               for rule, gid in profile.rule_to_gesture.items() if rule in FACE_RULES)
 
 
 @dataclass
@@ -72,6 +83,7 @@ class EngineStatus:
     output_fps: float = 0.0
     error: str | None = None
     library_error: str | None = None
+    face_tracking: bool = False          # face model loaded (only when needed)
     warnings: list[str] = field(default_factory=list)
 
 
@@ -140,9 +152,15 @@ class Engine:
             self._profile = self._library_service.resolve(lib)
             self._classifier = ExampleClassifier.from_library(lib)
             self._content = ContentCache(self._profile, _media_size(settings))
-            log.info("Active profile: %s (%s)", self._profile.id, self._profile.name)
+            if self._profile.id:
+                log.info("Active profile: %s (%s)", self._profile.id, self._profile.name)
+            else:
+                log.info("No profile yet: publishing the background only")
             log.info("Loading MediaPipe models...")
-            self._tracker = MediaPipeTracker()
+            face = _needs_face(settings, self._profile)
+            self._tracker = MediaPipeTracker(face=face, max_width=settings.detection.maxWidth)
+            self._status.face_tracking = face
+            log.info("Face model %s", "loaded" if face else "not needed by this profile")
             log.info("Opening webcam index %d (%s)...", settings.input.deviceIndex, settings.input.backend)
             cap = open_camera(settings.input)
             self._camera = CameraWorker(settings.input, cap)
@@ -390,11 +408,28 @@ class Engine:
             stale, self._pending_content = self._pending_content, content
         if stale is not None:
             stale.close()
+        self._apply_face_need(resolved)
         self._profile = resolved  # detection picks up the new rule mapping
         with self._lock:
             self._status.profile_id, self._status.profile_name = resolved.id, resolved.name
             self._status.library_error = None
         log.info("Profile '%s' (%s) applied", resolved.id, resolved.name)
+
+    def _apply_face_need(self, profile: ResolvedProfile):
+        """Load or release the face model for ``profile`` (watcher thread;
+        detection keeps running meanwhile)."""
+        tracker = self._tracker
+        need = _needs_face(self._settings, profile)
+        if tracker is None or tracker.face_enabled == need:
+            return
+        try:
+            tracker.set_face_enabled(need)
+        except Exception as exc:  # keep going with hands only
+            log.error("Could not load the face model: %s", exc)
+            return
+        with self._lock:
+            self._status.face_tracking = need
+        log.info("Face model %s for profile '%s'", "loaded" if need else "released", profile.id)
 
     # ---- cleanup -----------------------------------------------------------
     def _release(self):
@@ -410,3 +445,7 @@ class Engine:
             except Exception:
                 log.exception("Error releasing %s", name)
         self._camera = self._output = self._tracker = self._content = None
+        # nothing reads these once the session is over; drop the frame buffers
+        self._last_output = self._recognition = None
+        with self._lock:
+            self._status.face_tracking = False

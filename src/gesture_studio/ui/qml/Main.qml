@@ -6,9 +6,10 @@ ApplicationWindow {
     id: root
     property bool allowClose: false   // set by the dev reloader
     readonly property bool canUnload: !backend.setupNeeded && !picker.visible && !prompt.visible
-        && !confirm.visible && !gestureDialog.visible && !imageDialog.visible
+        && !confirm.visible && !gestureDialog.visible
         && !recordDialog.visible && !newGesture.visible && !christmas.visible
-        && !imagesPage.dialogOpen && !settingsPage.dialogOpen
+        && !settingsPage.dialogOpen
+        && !packsPage.dialogOpen && !exportDialog.visible
     // side menu: drag its right edge; it snaps to icons only (navMin) or to
     // navOpenMin..navMax, whichever is closer
     readonly property int navMin: 80
@@ -215,8 +216,8 @@ ApplicationWindow {
                 }
 
                 Repeater {
-                    model: [{ t: "Inicio", g: Theme.iHome }, { t: "Gestos", g: Theme.iGesture }, { t: "Imágenes", g: Theme.iImage },
-                            { t: "Perfiles", g: Theme.iProfile }, { t: "Ajustes", g: Theme.iSettings }]
+                    model: [{ t: "Inicio", g: Theme.iHome }, { t: "Perfiles", g: Theme.iProfile },
+                            { t: "Paquetes", g: Theme.iStore }, { t: "Ajustes", g: Theme.iSettings }]
                     delegate: NavItem {
                         required property var modelData
                         required property int index
@@ -236,8 +237,8 @@ ApplicationWindow {
                     collapsed: root.navCollapsed
                     text: "Acerca de"
                     glyph: Theme.iInfo
-                    current: backend.currentPage === 5
-                    onClicked: backend.currentPage = 5
+                    current: backend.currentPage === 4
+                    onClicked: backend.currentPage = 4
                 }
                 Txt { visible: backend.devMode; text: root.navCollapsed ? "dev" : "modo dev · recarga al guardar"; color: Theme.orange; font.pixelSize: 11; Layout.alignment: Qt.AlignHCenter }
             }
@@ -287,14 +288,13 @@ ApplicationWindow {
             currentIndex: backend.currentPage
 
             HomePage {}
-            GesturesPage {
-                onEditGesture: (gid) => gestureDialog.openFor(gid)
-                onNewGesture: newGesture.start()
-                onRecordNegatives: recordDialog.openFor("default", "Poses a ignorar")
+            ProfilesPage {
+                onExportProfile: (pid) => exportDialog.openFor(pid)
+                onEditGesture: (pid, gid) => gestureDialog.openFor(pid, gid)
+                onNewGesture: (pid) => newGesture.start(pid)
             }
-            ImagesPage { id: imagesPage; onEditImage: (iid) => imageDialog.openFor(iid) }
-            ProfilesPage {}
-            SettingsPage { id: settingsPage }
+            PacksPage { id: packsPage }
+            SettingsPage { id: settingsPage; onRecordNegatives: recordDialog.openFor("default", "Poses a ignorar") }
             AboutPage { onChristmasRequested: christmas.open() }
         }
     }
@@ -310,9 +310,16 @@ ApplicationWindow {
             recordDialog.openFor(gid, "Más ejemplos" + (g ? " de «" + g.name + "»" : ""))
         }
     }
-    ImageDialog { id: imageDialog }
     RecordDialog { id: recordDialog }
     NewGestureDialog { id: newGesture }
+    ExportDialog { id: exportDialog }
+    Connections {
+        target: backend.store
+        function onInstalled(pid, name) {
+            confirm.ask("Paquete instalado", "Se añadió el perfil «" + name + "». ¿Quieres activarlo ahora?", "Activar",
+                        () => backend.switchProfile(pid), true)
+        }
+    }
 
     Popup {
         id: christmas

@@ -89,7 +89,7 @@ class Recognizer:
         hands = observe(hand_result, w / h)
         match = None
         gesture = rule_gesture
-        if raw != "spinCat":
+        if raw != "spinCat" or rule_gesture == NEUTRAL_GESTURE:  # spin only wins when it is used
             clf = self.classifier()
             if clf:
                 match = clf.match(hands)
